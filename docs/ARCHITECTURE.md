@@ -94,6 +94,17 @@ An `Approval` points at the exact `DocumentVersion` submitted, not merely the do
 - One pending request per document at a time (409).
 - Decided rows are never rewritten. The table *is* the approval history.
 
+### Version comparison
+
+`LineDiff` (package `com.proofly.diff`) is a hand-written longest-common-subsequence line diff — no diff dependency. Two concessions that matter on real files:
+
+- The common prefix and suffix are trimmed before the LCS runs, so a one-line edit in a 50,000-line file does not build a table over the whole thing.
+- The LCS table is O(n×m), so after trimming, a differing region wider than `proofly.diff.max-lines` is **declined** rather than attempted.
+
+`DocumentService.compare` returns three independent booleans, because three different things can be true: `identical` (checksums match — settled without reading either file), `comparable` (the content is text at all), and `completed` (the diff actually ran). When a diff did not run, `note` says why — never an empty line list that would read as "no changes".
+
+Binary types (PDF, Office, images) are compared on metadata only. Extracting their text would mean a parser dependency.
+
 ### Audit trail
 
 `AuditService` is the only writer; `AuditLogController` is read-only and ADMIN-only. There is no update or delete path anywhere, and `audit_logs` has **no foreign keys** so the trail outlives the rows it describes.
@@ -129,5 +140,5 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 
 ## Roadmap position
 
-Done: auth, RBAC, user management, document upload/download/list, version history, restore, approval workflow, audit logs.
-Remaining: comparison (8), notifications (11), React frontend (12–13), testing and docs (14–15).
+Done: the whole backend except notifications — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs.
+Remaining: notifications (11), React frontend (12–13), testing and docs (14–15).

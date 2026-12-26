@@ -180,6 +180,16 @@ public class FileStorageService {
         }
     }
 
+    /** Reads a stored file's bytes. Used for text comparison. */
+    public byte[] readAllBytes(String storedFilename) {
+        try (InputStream in = loadAsResource(storedFilename).getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException exception) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Could not read the stored file", exception);
+        }
+    }
+
     /** Copies an existing stored file under a new name, for version restore. */
     public String copyStoredFile(String existingStoredFilename) {
         String extension = extensionOf(existingStoredFilename);

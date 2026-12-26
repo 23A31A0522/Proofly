@@ -1,6 +1,7 @@
 package com.proofly.controller;
 
 import com.proofly.dto.request.UpdateDocumentRequest;
+import com.proofly.dto.response.DocumentComparisonResponse;
 import com.proofly.dto.response.DocumentResponse;
 import com.proofly.dto.response.DocumentVersionResponse;
 import com.proofly.entity.DocumentStatus;
@@ -153,4 +154,18 @@ public class DocumentController {
                 .header("X-Content-Type-Options", "nosniff")
                 .body(payload.resource());
     }
+
+    /**
+     * Compares two versions of a document.
+     *
+     * Example: /api/documents/7/compare?from=1&to=3
+     */
+    @GetMapping("/{id}/compare")
+    public DocumentComparisonResponse compare(@PathVariable Long id,
+                                              @RequestParam int from,
+                                              @RequestParam int to,
+                                              @AuthenticationPrincipal User user) {
+        return documentService.compare(id, from, to, user);
+    }
 }
+

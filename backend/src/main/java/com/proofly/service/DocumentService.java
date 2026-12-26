@@ -1,5 +1,7 @@
 package com.proofly.service;
 
+import com.proofly.diff.LineDiff;
+import com.proofly.dto.response.DocumentComparisonResponse;
 import com.proofly.dto.response.DocumentResponse;
 import com.proofly.dto.response.DocumentVersionResponse;
 import com.proofly.entity.*;
@@ -9,6 +11,7 @@ import com.proofly.repository.DocumentVersionRepository;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +19,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 @Service
 public class DocumentService {
@@ -24,15 +29,22 @@ public class DocumentService {
     private final DocumentVersionRepository versionRepository;
     private final FileStorageService fileStorageService;
     private final AuditService auditService;
+    private final long diffMaxFileSizeBytes;
+    private final int diffMaxLines;
 
     public DocumentService(DocumentRepository documentRepository,
                            AuditService auditService,
+                           @Value("${proofly.diff.max-file-size-bytes:1048576}")
+                           long diffMaxFileSizeBytes,
+                           @Value("${proofly.diff.max-lines:2000}") int diffMaxLines,
                            DocumentVersionRepository versionRepository,
                            FileStorageService fileStorageService) {
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.fileStorageService = fileStorageService;
         this.auditService = auditService;
+        this.diffMaxFileSizeBytes = diffMaxFileSizeBytes;
+        this.diffMaxLines = diffMaxLines;
     }
 
     /** Managers and admins oversee everything; employees see only their own. */
@@ -306,6 +318,115 @@ public class DocumentService {
                 "\"" + document.getTitle() + "\"", user);
 
         return DocumentResponse.from(documentRepository.save(document));
+    }
+
+    /**
+     * Content types a line diff makes sense for.
+     *
+     * A PDF or a .docx is a compressed container; diffing its raw bytes by
+     * line would produce noise, and extracting its text would mean a parser
+     * dependency. Those are compared on metadata instead, and say so.
+     */
+    private static final Set<String> TEXT_TYPES = Set.of(
+            "text/plain", "text/markdown", "text/csv",
+            "application/json", "application/xml");
+
+    /**
+     * Compares two versions of a document.
+     *
+     * Read access follows the same rule as everything else: a caller who may
+     * not see the document gets 404, not 403.
+     */
+    @Transactional(readOnly = true)
+    public DocumentComparisonResponse compare(Long documentId, int fromVersionNumber,
+                                              int toVersionNumber, User user) {
+
+        Document document = findOrThrow(documentId);
+        requireViewAccess(document, user);
+
+        DocumentVersion from = versionOrThrow(documentId, fromVersionNumber);
+        DocumentVersion to = versionOrThrow(documentId, toVersionNumber);
+
+        var fromSummary = DocumentComparisonResponse.VersionSummary.from(from);
+        var toSummary = DocumentComparisonResponse.VersionSummary.from(to);
+
+        // Checksums settle it without reading either file.
+        if (from.getChecksumSha256().equals(to.getChecksumSha256())) {
+            return new DocumentComparisonResponse(documentId, fromSummary, toSummary,
+                    true, true, true,
+                    "The two versions are byte-for-byte identical.",
+                    0, 0, List.of());
+        }
+
+        if (!TEXT_TYPES.contains(from.getContentType())
+                || !TEXT_TYPES.contains(to.getContentType())) {
+            return new DocumentComparisonResponse(documentId, fromSummary, toSummary,
+                    false, false, false,
+                    "A line comparison is only available for text content. These "
+                            + "versions differ: compare the size and checksum instead.",
+                    0, 0, List.of());
+        }
+
+        if (from.getFileSize() > diffMaxFileSizeBytes
+                || to.getFileSize() > diffMaxFileSizeBytes) {
+            return new DocumentComparisonResponse(documentId, fromSummary, toSummary,
+                    false, true, false,
+                    "One or both versions exceed the " + diffMaxFileSizeBytes
+                            + " byte comparison limit.",
+                    0, 0, List.of());
+        }
+
+        List<String> fromLines = readLines(from.getStoredFilename());
+        List<String> toLines = readLines(to.getStoredFilename());
+
+        LineDiff.Result result = LineDiff.compare(fromLines, toLines, diffMaxLines);
+
+        if (!result.completed()) {
+            return new DocumentComparisonResponse(documentId, fromSummary, toSummary,
+                    false, true, false,
+                    "The versions differ too extensively to compare line by line.",
+                    0, 0, List.of());
+        }
+
+        return new DocumentComparisonResponse(documentId, fromSummary, toSummary,
+                false, true, true, null,
+                result.added(), result.removed(), result.lines());
+    }
+
+    /**
+     * Splits stored text into lines.
+     *
+     * Handles CRLF and CR as well as LF, so a file written on Windows is not
+     * reported as one enormous line. A trailing newline does not produce a
+     * final empty line.
+     */
+    private List<String> readLines(String storedFilename) {
+        String content = new String(fileStorageService.readAllBytes(storedFilename),
+                StandardCharsets.UTF_8);
+
+        if (content.isEmpty()) {
+            return List.of();
+        }
+
+        // -1 keeps interior blank lines, which are meaningful in a diff.
+        String[] split = content.split("\\r\\n|\\r|\\n", -1);
+
+        // A file normally ends with a newline; that terminates the last line
+        // rather than starting an empty one.
+        int length = split.length;
+        if (length > 0 && split[length - 1].isEmpty()) {
+            length--;
+        }
+
+        return List.of(split).subList(0, length);
+    }
+
+    private DocumentVersion versionOrThrow(Long documentId, int versionNumber) {
+        return versionRepository
+                .findByDocumentIdAndVersionNumber(documentId, versionNumber)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Version " + versionNumber + " not found for document "
+                                + documentId));
     }
 
     private Document findOrThrow(Long id) {
