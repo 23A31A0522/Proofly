@@ -187,7 +187,5 @@ Done: the whole backend except notifications — auth, RBAC, user management, do
 Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive) and approvals (submit for review, the reviewer queue, approve/reject).
 Remaining: notifications (11), the admin UI (users, audit log), testing and docs (14–15).
 
-Not yet exercised in a browser: approving and rejecting from the queue. The
-buttons only render for the assigned reviewer or an admin, and the dev database
-has no MANAGER account, so the decision dialog has been built and typechecked
-but not clicked. `ApprovalWorkflowIntegrationTest` covers the server side.
+The whole approval cycle has been exercised in a browser: submit, reject with
+comments, revise, resubmit, approve.
