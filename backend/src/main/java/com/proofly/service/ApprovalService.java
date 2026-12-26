@@ -24,15 +24,18 @@ public class ApprovalService {
     private final DocumentRepository documentRepository;
     private final DocumentVersionRepository versionRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
 
     public ApprovalService(ApprovalRepository approvalRepository,
                            DocumentRepository documentRepository,
                            DocumentVersionRepository versionRepository,
-                           UserRepository userRepository) {
+                           UserRepository userRepository,
+                           AuditService auditService) {
         this.approvalRepository = approvalRepository;
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.userRepository = userRepository;
+        this.auditService = auditService;
     }
 
     /**
@@ -106,6 +109,10 @@ public class ApprovalService {
         document.setStatus(DocumentStatus.PENDING_APPROVAL);
         documentRepository.save(document);
 
+        auditService.record(AuditAction.APPROVAL_REQUESTED, "Document", documentId,
+                "Version " + version.getVersionNumber() + " sent to "
+                        + reviewer.getEmail(), requester);
+
         return ApprovalResponse.from(approval);
     }
 
@@ -144,6 +151,13 @@ public class ApprovalService {
         Document document = approval.getDocument();
         document.setStatus(approved ? DocumentStatus.APPROVED : DocumentStatus.REJECTED);
         documentRepository.save(document);
+
+        auditService.record(
+                approved ? AuditAction.APPROVAL_GRANTED : AuditAction.APPROVAL_REJECTED,
+                "Document", document.getId(),
+                "Version " + approval.getVersion().getVersionNumber()
+                        + (comments == null || comments.isBlank() ? "" : ": " + comments),
+                decider);
 
         return ApprovalResponse.from(approval);
     }

@@ -8,6 +8,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -144,6 +146,7 @@ public class FileStorageService {
 
             Files.copy(digestIn, target, StandardCopyOption.REPLACE_EXISTING);
             checksum = HexFormat.of().formatHex(digestIn.getMessageDigest().digest());
+            deleteIfTransactionRollsBack(target);
 
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 unavailable", exception);
@@ -192,12 +195,52 @@ public class FileStorageService {
 
         try {
             Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+            deleteIfTransactionRollsBack(target);
         } catch (IOException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Could not copy the stored file", exception);
         }
 
         return newName;
+    }
+
+    /**
+     * Deletes a just-written file if the surrounding transaction does not commit.
+     *
+     * The file has to exist before the version row that points at it can be
+     * saved, so any later failure in the same transaction -- a constraint
+     * violation, a validation error, a rejected status change -- would
+     * otherwise leave a file on disk that nothing references and nothing ever
+     * cleans up.
+     *
+     * Outside a transaction there is nothing to roll back and this does
+     * nothing. Deletion runs in afterCompletion so it happens whether the
+     * rollback was caused by an exception or by a marked-rollback-only
+     * transaction.
+     */
+    private static void deleteIfTransactionRollsBack(Path target) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_COMMITTED) {
+                            return;
+                        }
+                        try {
+                            if (Files.deleteIfExists(target)) {
+                                log.warn("Transaction did not commit; removed orphaned "
+                                        + "file {}", target.getFileName());
+                            }
+                        } catch (IOException exception) {
+                            log.error("Could not remove orphaned file {}",
+                                    target.getFileName(), exception);
+                        }
+                    }
+                });
     }
 
     private static String extensionOf(String filename) {

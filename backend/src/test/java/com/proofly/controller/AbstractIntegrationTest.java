@@ -1,6 +1,7 @@
 package com.proofly.controller;
 
 import com.proofly.repository.ApprovalRepository;
+import com.proofly.repository.AuditLogRepository;
 import com.proofly.repository.DocumentRepository;
 import com.proofly.repository.DocumentVersionRepository;
 import com.proofly.repository.UserRepository;
@@ -26,13 +27,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 abstract class AbstractIntegrationTest {
 
     @Autowired private ApprovalRepository approvals;
+    @Autowired private AuditLogRepository auditLogs;
     @Autowired private DocumentVersionRepository documentVersions;
     @Autowired private DocumentRepository documents;
     @Autowired private UserRepository users;
 
     @BeforeEach
     void resetDatabase() {
-        // Children before parents.
+        // Children before parents. audit_logs has no foreign keys by design,
+        // but is cleared so per-test entry counts are predictable.
+        auditLogs.deleteAll();
         approvals.deleteAll();
         documentVersions.deleteAll();
         documents.deleteAll();

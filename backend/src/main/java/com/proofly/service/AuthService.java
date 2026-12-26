@@ -4,6 +4,7 @@ import com.proofly.dto.request.LoginRequest;
 import com.proofly.dto.request.RegisterRequest;
 import com.proofly.dto.response.LoginResponse;
 import com.proofly.dto.response.RegisterResponse;
+import com.proofly.entity.AuditAction;
 import com.proofly.entity.Role;
 import com.proofly.entity.User;
 import com.proofly.repository.UserRepository;
@@ -21,14 +22,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuditService auditService;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            AuditService auditService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -47,6 +51,9 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
+        auditService.record(AuditAction.USER_REGISTERED, "User", savedUser.getId(),
+                "Self-registered as " + savedUser.getRole(), savedUser);
+
         return new RegisterResponse(
                 savedUser.getId(),
                 savedUser.getFullName(),
@@ -57,14 +64,34 @@ public class AuthService {
 
     public LoginResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        // Failed attempts are recorded in their own transaction, so the 401
+        // that ends this request cannot discard the evidence. The reason is
+        // never revealed to the caller, only to the trail.
+        User user = userRepository.findByEmail(request.email()).orElse(null);
 
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+        if (user == null) {
+            auditService.recordIndependently(AuditAction.LOGIN_FAILED, null,
+                    request.email(), "User", null, "No account with that email");
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            auditService.recordIndependently(AuditAction.LOGIN_FAILED, user.getId(),
+                    user.getEmail(), "User", user.getId(), "Incorrect password");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+
+        if (!user.isActive()) {
+            auditService.recordIndependently(AuditAction.LOGIN_FAILED, user.getId(),
+                    user.getEmail(), "User", user.getId(), "Account is deactivated");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+
+        auditService.recordIndependently(AuditAction.LOGIN_SUCCEEDED, user.getId(),
+                user.getEmail(), "User", user.getId(), null);
 
         String token = jwtService.generateToken(user);
 

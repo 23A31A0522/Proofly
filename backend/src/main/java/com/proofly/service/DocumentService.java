@@ -23,13 +23,16 @@ public class DocumentService {
     private final DocumentRepository documentRepository;
     private final DocumentVersionRepository versionRepository;
     private final FileStorageService fileStorageService;
+    private final AuditService auditService;
 
     public DocumentService(DocumentRepository documentRepository,
+                           AuditService auditService,
                            DocumentVersionRepository versionRepository,
                            FileStorageService fileStorageService) {
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.fileStorageService = fileStorageService;
+        this.auditService = auditService;
     }
 
     /** Managers and admins oversee everything; employees see only their own. */
@@ -78,6 +81,10 @@ public class DocumentService {
                 ? "Initial upload" : changeNote);
         version.setCreatedBy(uploader);
         versionRepository.save(version);
+
+        auditService.record(AuditAction.DOCUMENT_UPLOADED, "Document", document.getId(),
+                "\"" + document.getTitle() + "\" as " + stored.originalFilename()
+                        + " (" + stored.size() + " bytes)", uploader);
 
         return DocumentResponse.from(document);
     }
@@ -133,6 +140,11 @@ public class DocumentService {
                         "Version " + wanted + " not found for document " + documentId));
 
         Resource resource = fileStorageService.loadAsResource(version.getStoredFilename());
+
+        // This method runs read-only, so the record needs its own transaction.
+        auditService.recordIndependently(AuditAction.DOCUMENT_DOWNLOADED,
+                user.getId(), user.getEmail(), "Document", documentId,
+                "Version " + wanted + " (" + version.getOriginalFilename() + ")");
 
         return new DownloadPayload(
                 resource,
@@ -200,6 +212,9 @@ public class DocumentService {
         document.setCurrentVersionNo(nextNumber);
         documentRepository.save(document);
 
+        auditService.record(AuditAction.VERSION_ADDED, "Document", document.getId(),
+                "Version " + nextNumber + " from " + stored.originalFilename(), user);
+
         return DocumentVersionResponse.from(version);
     }
 
@@ -249,6 +264,9 @@ public class DocumentService {
         document.setCurrentVersionNo(nextNumber);
         documentRepository.save(document);
 
+        auditService.record(AuditAction.VERSION_RESTORED, "Document", document.getId(),
+                "Version " + versionNumber + " restored as version " + nextNumber, user);
+
         return DocumentVersionResponse.from(restored);
     }
 
@@ -261,6 +279,9 @@ public class DocumentService {
 
         document.setTitle(title);
         document.setDescription(description);
+
+        auditService.record(AuditAction.DOCUMENT_UPDATED, "Document", document.getId(),
+                "Title now \"" + document.getTitle() + "\"", user);
 
         return DocumentResponse.from(documentRepository.save(document));
     }
@@ -280,6 +301,10 @@ public class DocumentService {
         }
 
         document.setStatus(DocumentStatus.ARCHIVED);
+
+        auditService.record(AuditAction.DOCUMENT_ARCHIVED, "Document", document.getId(),
+                "\"" + document.getTitle() + "\"", user);
+
         return DocumentResponse.from(documentRepository.save(document));
     }
 

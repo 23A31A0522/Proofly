@@ -6,6 +6,7 @@ import com.proofly.dto.request.UpdateUserRequest;
 import com.proofly.dto.response.UserResponse;
 import com.proofly.entity.Role;
 import com.proofly.entity.User;
+import com.proofly.entity.AuditAction;
 import com.proofly.repository.UserRepository;
 
 import org.springframework.data.domain.Page;
@@ -21,11 +22,14 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public UserService(UserRepository userRepository,
+                       AuditService auditService,
                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +46,7 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse create(CreateUserRequest request) {
+    public UserResponse create(CreateUserRequest request, User actor) {
         if (userRepository.existsByEmail(request.email())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Email already registered");
@@ -55,11 +59,15 @@ public class UserService {
         user.setRole(request.role());
         user.setActive(true);
 
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        auditService.record(AuditAction.USER_CREATED, "User", saved.getId(),
+                "Created " + saved.getEmail() + " as " + saved.getRole(), actor);
+
+        return UserResponse.from(saved);
     }
 
     @Transactional
-    public UserResponse update(Long id, UpdateUserRequest request) {
+    public UserResponse update(Long id, UpdateUserRequest request, User actor) {
         User user = findOrThrow(id);
 
         if (userRepository.existsByEmailAndIdNot(request.email(), id)) {
@@ -67,10 +75,18 @@ public class UserService {
                     HttpStatus.CONFLICT, "Email already registered");
         }
 
+        String previousEmail = user.getEmail();
         user.setFullName(request.fullName());
         user.setEmail(request.email());
 
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        auditService.record(AuditAction.USER_UPDATED, "User", saved.getId(),
+                previousEmail.equals(saved.getEmail())
+                        ? "Updated details"
+                        : "Email changed from " + previousEmail + " to " + saved.getEmail(),
+                actor);
+
+        return UserResponse.from(saved);
     }
 
     /**
@@ -78,22 +94,27 @@ public class UserService {
      * self-lockout path, and it would let the last admin demote themselves.
      */
     @Transactional
-    public UserResponse updateRole(Long id, UpdateRoleRequest request, Long actingUserId) {
-        if (id.equals(actingUserId)) {
+    public UserResponse updateRole(Long id, UpdateRoleRequest request, User actor) {
+        if (id.equals(actor.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "You cannot change your own role");
         }
 
         User user = findOrThrow(id);
+        Role previousRole = user.getRole();
         user.setRole(request.role());
 
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        auditService.record(AuditAction.USER_ROLE_CHANGED, "User", saved.getId(),
+                saved.getEmail() + ": " + previousRole + " -> " + saved.getRole(), actor);
+
+        return UserResponse.from(saved);
     }
 
     /** Deactivation is reversible and preserves the row, unlike deletion. */
     @Transactional
-    public UserResponse setActive(Long id, boolean active, Long actingUserId) {
-        if (id.equals(actingUserId) && !active) {
+    public UserResponse setActive(Long id, boolean active, User actor) {
+        if (id.equals(actor.getId()) && !active) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "You cannot deactivate your own account");
         }
@@ -101,7 +122,12 @@ public class UserService {
         User user = findOrThrow(id);
         user.setActive(active);
 
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        auditService.record(
+                active ? AuditAction.USER_ACTIVATED : AuditAction.USER_DEACTIVATED,
+                "User", saved.getId(), saved.getEmail(), actor);
+
+        return UserResponse.from(saved);
     }
 
     private User findOrThrow(Long id) {

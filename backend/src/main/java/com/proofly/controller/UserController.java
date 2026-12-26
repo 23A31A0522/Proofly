@@ -67,15 +67,17 @@ public class UserController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+    public UserResponse create(@Valid @RequestBody CreateUserRequest request,
+                               @AuthenticationPrincipal User actingUser) {
+        return userService.create(request, actingUser);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse update(@PathVariable Long id,
-                               @Valid @RequestBody UpdateUserRequest request) {
-        return userService.update(id, request);
+                               @Valid @RequestBody UpdateUserRequest request,
+                               @AuthenticationPrincipal User actingUser) {
+        return userService.update(id, request, actingUser);
     }
 
     @PatchMapping("/{id}/role")
@@ -83,7 +85,7 @@ public class UserController {
     public UserResponse updateRole(@PathVariable Long id,
                                    @Valid @RequestBody UpdateRoleRequest request,
                                    @AuthenticationPrincipal User actingUser) {
-        return userService.updateRole(id, request, actingUser.getId());
+        return userService.updateRole(id, request, actingUser);
     }
 
     @PatchMapping("/{id}/status")
@@ -91,6 +93,6 @@ public class UserController {
     public UserResponse updateStatus(@PathVariable Long id,
                                      @Valid @RequestBody UpdateStatusRequest request,
                                      @AuthenticationPrincipal User actingUser) {
-        return userService.setActive(id, request.active(), actingUser.getId());
+        return userService.setActive(id, request.active(), actingUser);
     }
 }

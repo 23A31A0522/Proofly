@@ -51,7 +51,9 @@ Stateless JWT. There is **no** `UserDetailsService` and no `AuthenticationManage
 
 Request flow: `JwtAuthenticationFilter` reads the Bearer token, loads the `User` entity, checks `isActive()`, and puts **the `User` entity itself** in as the principal. Controllers therefore use `@AuthenticationPrincipal User user` and get a real entity, not a `UserDetails`.
 
-`AuthService.login` verifies the BCrypt hash directly.
+`AuthService.login` verifies the BCrypt hash directly and refuses deactivated accounts.
+
+**The JWT subject is the user's email.** Changing a user's email therefore invalidates every token already issued to them — including, if an admin renames themselves, their own current session. Worth knowing before adding an email-change feature to the UI.
 
 Three pieces must stay in place or status codes break:
 - `JwtAuthenticationEntryPoint` → 401. Without it, Boot falls back to `Http403ForbiddenEntryPoint` and **every** unauthenticated request returns 403.
@@ -92,6 +94,16 @@ An `Approval` points at the exact `DocumentVersion` submitted, not merely the do
 - One pending request per document at a time (409).
 - Decided rows are never rewritten. The table *is* the approval history.
 
+### Audit trail
+
+`AuditService` is the only writer; `AuditLogController` is read-only and ADMIN-only. There is no update or delete path anywhere, and `audit_logs` has **no foreign keys** so the trail outlives the rows it describes.
+
+- The actor's email and role are **snapshotted** at the time of the event. A later rename or demotion must not rewrite history.
+- `record(...)` joins the caller's transaction, so a rolled-back action takes its audit row with it rather than claiming something happened that did not.
+- `recordIndependently(...)` uses `REQUIRES_NEW` for events that must survive a failed request — a failed login (the request ends 401) and downloads (the read runs `readOnly`, which cannot write).
+- `AuditAction` values are stored as strings. Add new constants; never rename or remove old ones, or existing history is orphaned.
+- `ipAddress` is the proxy's address behind a reverse proxy until `server.forward-headers-strategy` is set.
+
 ### File storage
 
 `FileStorageService` owns every filesystem rule. Do not read or write `storage/documents/` from anywhere else.
@@ -101,7 +113,7 @@ An `Approval` points at the exact `DocumentVersion` submitted, not merely the do
 - Downloads are always `Content-Disposition: attachment` with `nosniff`.
 - SHA-256 per version.
 
-Known gap: the file is written before the transaction commits, so a rollback leaves an orphan file on disk.
+A file must exist before the version row referencing it can be saved, so `store()` and `copyStoredFile()` register a `TransactionSynchronization` that deletes the file if the transaction does not commit. Outside a transaction nothing can roll back and the file is kept. `FileStorageRollbackTest` covers all three cases.
 
 ### Schema
 
@@ -117,5 +129,5 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 
 ## Roadmap position
 
-Done: auth, RBAC, user management, document upload/download/list, version history, restore, approval workflow.
-Remaining: comparison (8), audit logs (10), notifications (11), React frontend (12–13), testing and docs (14–15).
+Done: auth, RBAC, user management, document upload/download/list, version history, restore, approval workflow, audit logs.
+Remaining: comparison (8), notifications (11), React frontend (12–13), testing and docs (14–15).
