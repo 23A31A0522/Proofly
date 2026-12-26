@@ -1,5 +1,12 @@
 # Architecture notes
 
+How Proofly is put together, and why. This covers the decisions that are not
+obvious from reading the code: the Spring Boot 4 behaviour that caused real
+bugs, the rules each layer relies on, and the design constraints that keep the
+interface coherent.
+
+Kept alongside the code so it stays current. User-facing documentation lives
+in the [README](../README.md) and the rest of `docs/`.
 
 ## Project
 
@@ -67,7 +74,7 @@ Before assuming an API exists, check the actual jar:
 
 ## Design language
 
-Apple × Nothing, and the rules are what keep it coherent — read `src/styles/index.css`, which is the single source of styling (no CSS framework, no component library).
+Apple × Nothing, and the rules are what keep it coherent — read `frontend/src/styles/index.css`, which is the single source of styling (no CSS framework, no component library).
 
 - **Monochrome.** The palette is a grey ramp. Colour carries meaning, never decoration.
 - **One accent** (`--accent`, red). It marks what is *live* — the active nav dot, pending-approval status — and nothing else. Resist spending it elsewhere.

@@ -46,10 +46,10 @@ above and below. That shape is deliberate: a diff where everything changed
 looks like noise and proves nothing, whereas a small change surrounded by
 matched context shows the line-matching actually working.
 
-The source files are in the scratchpad at
-`/private/tmp/claude-501/s/701698312530/scratchpad/seed/` if you need to
-re-upload any of them. That directory is temporary and will be cleared
-eventually, so copy them somewhere durable if you want to keep them.
+If you need the source text of any seeded version back, download it from the
+application itself — every version is retained and downloadable from the
+document detail page, including superseded ones. There is no separate copy to
+keep track of, which is rather the point of the system.
 
 ### 3. Check it starts
 

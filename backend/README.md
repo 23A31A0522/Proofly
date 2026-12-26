@@ -13,4 +13,4 @@ variable. Nothing in this folder contains a password.
 
 See [../docs/SETUP.md](../docs/SETUP.md) to get it running,
 [../docs/api/README.md](../docs/api/README.md) for the endpoints, and
-[../CLAUDE.md](../CLAUDE.md) for the architectural notes.
+[../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) for the architectural notes.

@@ -13,4 +13,5 @@ npm run lint    # oxlint
 The backend must be running for anything past the login screen.
 
 `src/styles/index.css` is the entire stylesheet and the single source of
-styling; the design rules it follows are in [../CLAUDE.md](../CLAUDE.md).
+styling; the design rules it follows are in
+[../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
