@@ -1,0 +1,23 @@
+# Java / Maven
+backend/target/
+*.class
+*.log
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+backend/src/main/resources/application-local.properties
+
+# User-uploaded files
+storage/documents/*
+!storage/documents/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
