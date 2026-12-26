@@ -316,6 +316,7 @@ convincing than one that knows where it stands.
 | | |
 |---|---|
 | **[docs/SETUP.md](docs/SETUP.md)** | Getting it running, step by step, with troubleshooting |
+| **[docs/DEMO.md](docs/DEMO.md)** | Demo script and the questions to expect about the design |
 | **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** | What must change before this faces the internet |
 | **[docs/api/README.md](docs/api/README.md)** | Endpoint reference |
 | **[CLAUDE.md](CLAUDE.md)** | Architectural notes and the traps already hit |

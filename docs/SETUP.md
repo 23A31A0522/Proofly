@@ -67,8 +67,8 @@ syntax differs from zsh.
 ./mvnw spring-boot:run
 ```
 
-On first start Flyway creates all five tables and the bootstrap creates your
-administrator. You should see, among the startup logs:
+On first start Flyway's five migrations create all six tables, and the
+bootstrap creates your administrator. You should see, among the startup logs:
 
 ```
 Migrating schema `proofly_db` to version "1 - create users table"
