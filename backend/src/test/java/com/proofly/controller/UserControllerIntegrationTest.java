@@ -217,4 +217,69 @@ class UserControllerIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/users/me").header("Authorization", bearer(employeeToken)))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ---------------- reviewer lookup ----------------
+
+    @Test
+    @DisplayName("an employee can list reviewers, which the user list denies them")
+    void employeeMayListReviewers() throws Exception {
+        mockMvc.perform(get("/api/users/reviewers")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(status().isOk());
+
+        // The contrast that makes the previous line meaningful.
+        mockMvc.perform(get("/api/users")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("reviewers are managers and admins only, never employees")
+    void reviewersExcludeEmployees() throws Exception {
+        persist("Review Manager", "reviewer@proofly.test", Role.MANAGER);
+
+        mockMvc.perform(get("/api/users/reviewers")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(jsonPath("$[?(@.role == 'EMPLOYEE')]").isEmpty());
+    }
+
+    @Test
+    @DisplayName("the reviewer list exposes no email address")
+    void reviewersCarryNoEmail() throws Exception {
+        mockMvc.perform(get("/api/users/reviewers")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].fullName").exists())
+                .andExpect(jsonPath("$[0].role").exists())
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("a deactivated reviewer drops out of the list")
+    void deactivatedReviewersAreExcluded() throws Exception {
+        User reviewer = persist("Review Manager", "reviewer@proofly.test", Role.MANAGER);
+
+        mockMvc.perform(get("/api/users/reviewers")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(jsonPath("$[?(@.fullName == 'Review Manager')]").exists());
+
+        mockMvc.perform(patch("/api/users/" + reviewer.getId() + "/status")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\":false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/reviewers")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(jsonPath("$[?(@.fullName == 'Review Manager')]").isEmpty());
+    }
+
+    @Test
+    @DisplayName("reviewers require a token")
+    void reviewersRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/users/reviewers"))
+                .andExpect(status().isUnauthorized());
+    }
 }
+

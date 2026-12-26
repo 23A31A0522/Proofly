@@ -3,6 +3,9 @@ package com.proofly.service;
 import com.proofly.dto.request.CreateUserRequest;
 import com.proofly.dto.request.UpdateRoleRequest;
 import com.proofly.dto.request.UpdateUserRequest;
+import java.util.List;
+
+import com.proofly.dto.response.ReviewerResponse;
 import com.proofly.dto.response.UserResponse;
 import com.proofly.entity.Role;
 import com.proofly.entity.User;
@@ -38,6 +41,23 @@ public class UserService {
         String term = (search == null || search.isBlank()) ? null : search.trim();
         return userRepository.search(term, role, active, pageable)
                 .map(UserResponse::from);
+    }
+
+    /**
+     * The people an approval may be assigned to.
+     *
+     * Open to any authenticated user, unlike the rest of this service: an
+     * employee cannot submit work for review without knowing who can review
+     * it. The response carries only an id, a name and a role.
+     */
+    @Transactional(readOnly = true)
+    public List<ReviewerResponse> reviewers() {
+        return userRepository
+                .findByActiveTrueAndRoleInOrderByFullNameAsc(
+                        List.of(Role.MANAGER, Role.ADMIN))
+                .stream()
+                .map(ReviewerResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

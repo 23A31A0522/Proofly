@@ -4,12 +4,14 @@ import com.proofly.dto.request.CreateUserRequest;
 import com.proofly.dto.request.UpdateRoleRequest;
 import com.proofly.dto.request.UpdateStatusRequest;
 import com.proofly.dto.request.UpdateUserRequest;
+import com.proofly.dto.response.ReviewerResponse;
 import com.proofly.dto.response.UserResponse;
 import com.proofly.entity.Role;
 import com.proofly.entity.User;
 import com.proofly.service.UserService;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -56,6 +58,17 @@ public class UserController {
             Pageable pageable) {
 
         return userService.search(search, role, active, pageable);
+    }
+
+    /**
+     * The reviewers an approval may be assigned to. Open to any signed-in
+     * user, and carrying only id, name and role -- see ReviewerResponse.
+     *
+     * Declared before /{id} so "reviewers" is not read as an id.
+     */
+    @GetMapping("/reviewers")
+    public List<ReviewerResponse> reviewers() {
+        return userService.reviewers();
     }
 
     @GetMapping("/{id}")

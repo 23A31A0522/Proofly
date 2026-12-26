@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { DiffView } from '../../components/documents/DiffView'
+import { SubmitForReviewDialog } from '../../components/approvals/SubmitForReviewDialog'
 import { NewVersionDialog } from '../../components/documents/NewVersionDialog'
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../services/apiClient'
+import { approvalService } from '../../services/approvalService'
 import { documentService } from '../../services/documentService'
 import type {
+  ApprovalResponse,
   DocumentComparisonResponse,
   DocumentResponse,
   DocumentVersionResponse,
@@ -33,18 +36,23 @@ export function DocumentDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [newVersionOpen, setNewVersionOpen] = useState(false)
+  const [submitOpen, setSubmitOpen] = useState(false)
+  const [approvals, setApprovals] = useState<ApprovalResponse[]>([])
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [loadedDocument, loadedVersions] = await Promise.all([
-        documentService.getById(documentId),
-        documentService.listVersions(documentId),
-      ])
+      const [loadedDocument, loadedVersions, loadedApprovals] =
+        await Promise.all([
+          documentService.getById(documentId),
+          documentService.listVersions(documentId),
+          approvalService.historyFor(documentId),
+        ])
 
       setDocument(loadedDocument)
       setVersions(loadedVersions)
+      setApprovals(loadedApprovals)
 
       // Default to the most useful comparison: what changed last.
       if (loadedVersions.length > 1) {
@@ -174,13 +182,22 @@ export function DocumentDetailPage() {
             Download current
           </button>
           {mayEdit && (
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => setNewVersionOpen(true)}
-            >
-              New version
-            </button>
+            <>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => setNewVersionOpen(true)}
+              >
+                New version
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setSubmitOpen(true)}
+              >
+                Submit for review
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -320,6 +337,42 @@ export function DocumentDetailPage() {
         </>
       )}
 
+      {/* ---------------- approval history ---------------- */}
+
+      {approvals.length > 0 && (
+        <>
+          <h2 className="section-head">Review history</h2>
+          <ul className="approval-list">
+            {approvals.map((approval) => (
+              <li key={approval.id} className="approval-entry">
+                <div className="approval-entry-head">
+                  <span
+                    className={`status-badge status-${approval.status.toLowerCase()}`}
+                  >
+                    {approval.status}
+                  </span>
+                  <span className="micro">v{approval.versionNumber}</span>
+                  <span className="micro">
+                    {approval.requestedByName} → {approval.assignedToName}
+                  </span>
+                  <span className="micro approval-date">
+                    {formatDate(approval.decidedAt ?? approval.createdAt)}
+                  </span>
+                </div>
+                {approval.submissionNote && (
+                  <p className="approval-note">{approval.submissionNote}</p>
+                )}
+                {approval.decisionComments && (
+                  <p className="approval-note approval-decision">
+                    {approval.decisionComments}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {/* ---------------- archive ---------------- */}
 
       {(isOwner || user?.role === 'ADMIN') && document.status !== 'ARCHIVED' && (
@@ -340,6 +393,18 @@ export function DocumentDetailPage() {
             Archive
           </button>
         </div>
+      )}
+
+      {submitOpen && document && (
+        <SubmitForReviewDialog
+          documentId={documentId}
+          versionNumber={document.currentVersionNo}
+          onClose={() => setSubmitOpen(false)}
+          onSubmitted={() => {
+            setSubmitOpen(false)
+            void load()
+          }}
+        />
       )}
 
       {newVersionOpen && (

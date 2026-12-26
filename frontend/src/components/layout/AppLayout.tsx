@@ -18,10 +18,10 @@ export function AppLayout() {
 
         <nav className="app-nav">
           <NavLink to="/documents">Documents</NavLink>
-          {/* Review queues are for reviewers; the server enforces this too. */}
-          {(user?.role === 'MANAGER' || user?.role === 'ADMIN') && (
-            <NavLink to="/approvals">Approvals</NavLink>
-          )}
+          {/* Everyone has a stake here: the server scopes the list so a
+              reviewer sees their queue and an employee sees the reviews
+              they asked for. */}
+          <NavLink to="/approvals">Approvals</NavLink>
           {user?.role === 'ADMIN' && <NavLink to="/users">Users</NavLink>}
         </nav>
 

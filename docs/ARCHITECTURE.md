@@ -134,6 +134,7 @@ An `Approval` points at the exact `DocumentVersion` submitted, not merely the do
 - Rejection sets the document to `REJECTED`, which is editable again, so the owner revises and resubmits. Approval leaves it frozen.
 - Only the assigned reviewer, or an admin as fallback, may decide; a rejection must carry comments. A reviewer must be a MANAGER or ADMIN and may not be the requester.
 - One pending request per document at a time (409).
+- `GET /api/users/reviewers` is the one user endpoint open to **any** signed-in user. An employee cannot submit for review without knowing who can review, and the rest of `/api/users` is admin-only. It returns `ReviewerResponse` — id, name and role, no email — and active MANAGER/ADMIN rows only. Keep it that narrow.
 - Decided rows are never rewritten. The table *is* the approval history.
 
 ### Version comparison
@@ -183,5 +184,10 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 ## Roadmap position
 
 Done: the whole backend except notifications — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs.
-Frontend: auth, the document list, and the document detail page (version history, comparison view, new version, restore, archive).
-Remaining: notifications (11), the approvals and admin UI, testing and docs (14–15).
+Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive) and approvals (submit for review, the reviewer queue, approve/reject).
+Remaining: notifications (11), the admin UI (users, audit log), testing and docs (14–15).
+
+Not yet exercised in a browser: approving and rejecting from the queue. The
+buttons only render for the assigned reviewer or an admin, and the dev database
+has no MANAGER account, so the decision dialog has been built and typechecked
+but not clicked. `ApprovalWorkflowIntegrationTest` covers the server side.

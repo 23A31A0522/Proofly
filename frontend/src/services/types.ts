@@ -106,3 +106,32 @@ export interface DocumentComparisonResponse {
   linesRemoved: number
   lines: DiffLine[]
 }
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface ReviewerResponse {
+  id: number
+  fullName: string
+  role: Role
+}
+
+/**
+ * An approval points at the exact version submitted, not just the document,
+ * so a decision is always traceable to the bytes the reviewer saw.
+ */
+export interface ApprovalResponse {
+  id: number
+  documentId: number
+  documentTitle: string
+  versionId: number
+  versionNumber: number
+  status: ApprovalStatus
+  requestedById: number
+  requestedByName: string
+  assignedToId: number
+  assignedToName: string
+  submissionNote: string | null
+  decisionComments: string | null
+  decidedAt: string | null
+  createdAt: string
+}
