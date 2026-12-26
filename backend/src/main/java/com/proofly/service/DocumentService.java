@@ -312,6 +312,16 @@ public class DocumentService {
                     HttpStatus.CONFLICT, "Document is already archived");
         }
 
+        // Archiving a document that is out for review would leave the reviewer
+        // holding a pending request for something that has been retired, and
+        // their decision would then pull it back out of the archive. The review
+        // has to conclude first -- rejecting it releases the document.
+        if (document.getStatus() == DocumentStatus.PENDING_APPROVAL) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Document is out for review and cannot be archived. "
+                            + "Wait for the decision, or have the reviewer reject it.");
+        }
+
         document.setStatus(DocumentStatus.ARCHIVED);
 
         auditService.record(AuditAction.DOCUMENT_ARCHIVED, "Document", document.getId(),

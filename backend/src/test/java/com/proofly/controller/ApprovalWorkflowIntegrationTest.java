@@ -1,5 +1,7 @@
 package com.proofly.controller;
 
+import com.proofly.entity.Document;
+import com.proofly.entity.DocumentStatus;
 import com.proofly.entity.Role;
 import com.proofly.entity.User;
 import com.proofly.repository.*;
@@ -327,5 +329,72 @@ class ApprovalWorkflowIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].status").value("APPROVED"))
                 .andExpect(jsonPath("$[1].versionNumber").value(1))
                 .andExpect(jsonPath("$[1].status").value("REJECTED"));
+    }
+
+    // ---------------- archiving interacts with review ----------------
+
+    /*
+     * Archiving and reviewing are two ways to end a document's life, and they
+     * were not aware of each other. An owner could archive a document that was
+     * out for review: the request stayed PENDING in the reviewer's queue, and
+     * when they decided it the document came back from ARCHIVED to APPROVED.
+     * Retiring a document could be silently undone by someone else acting on a
+     * stale queue entry.
+     */
+
+    @Test
+    @DisplayName("a document out for review cannot be archived")
+    void archivingIsRefusedWhileUnderReview() throws Exception {
+        submit(manager.getId(), ownerToken);
+
+        mockMvc.perform(patch("/api/documents/" + documentId + "/archive")
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/documents/" + documentId)
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"));
+    }
+
+    @Test
+    @DisplayName("an admin cannot archive a document out for review either")
+    void adminCannotArchiveWhileUnderReview() throws Exception {
+        submit(manager.getId(), ownerToken);
+
+        mockMvc.perform(patch("/api/documents/" + documentId + "/archive")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("a decision cannot resurrect an archived document")
+    void decidingAnArchivedDocumentIsRefused() throws Exception {
+        long approvalId = submit(manager.getId(), ownerToken);
+
+        // Reach the same state the other way: reject, which frees the document,
+        // then archive it, then try to act on a second pending request.
+        mockMvc.perform(post("/api/approvals/" + approvalId + "/reject")
+                        .header("Authorization", bearer(managerToken))
+                        .contentType("application/json")
+                        .content("{\"comments\":\"needs work\"}"))
+                .andExpect(status().isOk());
+
+        long second = submit(manager.getId(), ownerToken);
+
+        // An admin archives it out from under the reviewer by going through the
+        // database, which is the only way now that the guard above exists.
+        Document document = documentRepository.findById(documentId).orElseThrow();
+        document.setStatus(DocumentStatus.ARCHIVED);
+        documentRepository.save(document);
+
+        mockMvc.perform(post("/api/approvals/" + second + "/approve")
+                        .header("Authorization", bearer(managerToken))
+                        .contentType("application/json")
+                        .content("{\"comments\":\"looks fine\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/documents/" + documentId)
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(jsonPath("$.status").value("ARCHIVED"));
     }
 }

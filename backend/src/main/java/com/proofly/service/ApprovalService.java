@@ -146,6 +146,15 @@ public class ApprovalService {
                             + " and cannot be decided again");
         }
 
+        // A decision must not resurrect a retired document. Archiving is blocked
+        // while a review is open, so reaching this state means the document was
+        // archived some other way -- and an approval would silently move it back
+        // to APPROVED, undoing that.
+        if (approval.getDocument().getStatus() == DocumentStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Document has been archived and its review can no longer be decided");
+        }
+
         if (!approved && (comments == null || comments.isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "A rejection must include comments explaining why");

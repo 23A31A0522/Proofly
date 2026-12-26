@@ -118,7 +118,7 @@ No user response, anywhere, contains a password or a hash.
 | `GET` | `/api/documents` | `?search=&status=&page=&size=`. Scoped by role. |
 | `GET` | `/api/documents/{id}` | |
 | `PUT` | `/api/documents/{id}` | Title and description only — never content. |
-| `PATCH` | `/api/documents/{id}/archive` | Archive instead of delete. |
+| `PATCH` | `/api/documents/{id}/archive` | Archive instead of delete. Refused while out for review. |
 | `GET` | `/api/documents/{id}/download` | `?version=N` for a specific one; omit it for the current version. |
 | `GET` | `/api/documents/{id}/versions` | Newest first. |
 | `POST` | `/api/documents/{id}/versions` | `multipart/form-data`: `file`, `changeNote` |
@@ -135,6 +135,10 @@ an approver must be able to trust that what they approved is still there.
 Any version can be downloaded, not only the current one — `?version=2` fetches
 version 2's bytes, and a version number that does not exist returns `404`. This
 is what makes the history genuinely readable rather than merely listed.
+
+**A document out for review cannot be archived** (`409`). Archiving it would
+leave the reviewer holding a request for a retired document, and their decision
+would pull it back out of the archive. The review has to conclude first.
 
 **Restoring appends.** Restoring v1 while v3 is current creates v4 holding v1's
 content. Nothing is lost and version numbers only ever increase.
@@ -179,7 +183,7 @@ types are compared on metadata only.
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/api/approvals` | `{ "documentId": 1, "reviewerId": 3, "note": "..." }` |
+| `POST` | `/api/approvals` | `{ "documentId": 1, "assignedToId": 3, "note": "..." }` |
 | `GET` | `/api/approvals` | `?status=&page=&size=`. Scoped by role. |
 | `GET` | `/api/approvals/{id}` | |
 | `GET` | `/api/approvals/document/{documentId}` | Full history for one document. |
@@ -194,6 +198,7 @@ so every decision is traceable to the bytes the reviewer saw.
 - Only the assigned reviewer, or an admin, may decide (`403`).
 - Deciding twice returns `409`. Decided rows are never rewritten.
 - Rejecting without comments is refused — the owner needs to know what to fix.
+- A document that has been archived can no longer be decided (`409`).
 
 Submitting freezes the document at `PENDING_APPROVAL`. Rejection moves it to
 `REJECTED`, which is editable again; approval leaves it frozen.

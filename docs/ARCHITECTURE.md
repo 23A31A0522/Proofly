@@ -157,6 +157,36 @@ An `Approval` points at the exact `DocumentVersion` submitted, not merely the do
 
 Binary types (PDF, Office, images) are compared on metadata only. Extracting their text would mean a parser dependency.
 
+### Error responses
+
+`GlobalExceptionHandler` builds the body for `ResponseStatusException` itself.
+It must keep doing so. Spring Boot only copies the exception's reason into the
+response when `server.error.include-message` is set, and nothing in this
+project sets it — **`spring-boot-devtools` was**, as one of its development
+defaults. Every service-level message ("Document not found", "already
+archived") was therefore present on a developer's machine and would have been
+missing in production, where devtools is not on the classpath. Under MockMvc
+the body was empty entirely, since no ERROR dispatch runs.
+
+No test caught it because no test asserted on `$.message`;
+`ErrorContractIntegrationTest` now does. `server.error.include-stacktrace=never`
+is also set explicitly, because devtools flips that one to `always` and leaks
+internal class names into responses.
+
+The rule: never rely on Boot's default error attributes for anything the UI
+shows. Devtools changes them, so development lies to you.
+
+### Documents, archiving and review
+
+Archiving and reviewing are two ways to end a document's life and must stay
+aware of each other:
+
+- A `PENDING_APPROVAL` document **cannot** be archived (409). Otherwise the
+  reviewer keeps a pending request for a retired document.
+- A decision on an `ARCHIVED` document is refused (409). Without it, approving
+  a stale queue entry moved the document from ARCHIVED back to APPROVED —
+  someone else silently undoing the archive.
+
 ### Audit trail
 
 `AuditService` is the only writer; `AuditLogController` is read-only and ADMIN-only. There is no update or delete path anywhere, and `audit_logs` has **no foreign keys** so the trail outlives the rows it describes.
