@@ -9,37 +9,46 @@ question about *why* something was built that way. This covers both.
 
 ## Before the day
 
-### 1. Clean out the test accounts
+### 1. The accounts
 
-Development left accounts behind that should not be on screen. Sign in as an
-administrator, go to **Users**, and deal with these:
+The database has been wiped and reseeded, so these are the only accounts that
+exist. All three demo accounts share the password `ProoflyDemo1`.
 
-| Account | What to do |
-|---|---|
-| `siteadmin@proofly.test` | Delete or deactivate — its password was typed in a chat window |
-| `temptester@proofly.test` | Already deactivated; leave or remove |
-| `admin@proofly.test` | Password unknown — recover it with the break-glass steps in [SETUP.md](SETUP.md) |
+| Name | Email | Role | Use it for |
+|---|---|---|---|
+| Proofly Administrator | `admin@proofly.test` | ADMIN | Users and Audit screens |
+| Arjun Mehta | `arjun.mehta@proofly.test` | MANAGER | Approving and rejecting |
+| Kavya Rao | `kavya.rao@proofly.test` | EMPLOYEE | Authoring; shows the restricted view |
 
-Then create the accounts you will actually demo with — one of each role, with
-names that look deliberate:
+The administrator's password is the one chosen when the backend was last
+started — it is not written down anywhere, here included.
 
-| Name | Role | Why you need it |
+`ProoflyDemo1` is fine for a local demo but should never leave this machine.
+If the project is ever deployed, change both demo passwords first.
+
+### 2. The seeded documents
+
+Three documents, all owned by Kavya Rao, one in each state worth showing:
+
+| Document | State | What it demonstrates |
 |---|---|---|
-| You | ADMIN | Users and Audit screens |
-| A reviewer | MANAGER | Approve and reject |
-| An author | EMPLOYEE | Shows what a restricted user cannot see |
+| **Employee Handbook** | APPROVED, v2 | The full cycle: two versions, submitted, approved with comments |
+| **Travel Policy** | REJECTED, v1 | A rejection carrying the reviewer's reasons, editable again |
+| **Project Charter: Orchard** | DRAFT, v2 | Free to drive live — submit it during the demo |
 
-### 2. Seed something to show
+All of it was created through the real API, so the version history, approval
+records, notifications and audit trail are genuine rather than inserted.
 
-The diff is the most impressive part and the easiest to fumble live. Prepare
-two or three `.txt` files **in advance**, where version 2 differs from version 1
-by a few lines in the middle — not at the start, and not everywhere. A diff
-where every line changed looks like no diff at all.
+**The Employee Handbook is the one to compare.** Versions 1 and 2 differ by
+two lines becoming three, in the middle of the file, with unchanged content
+above and below. That shape is deliberate: a diff where everything changed
+looks like noise and proves nothing, whereas a small change surrounded by
+matched context shows the line-matching actually working.
 
-Have ready:
-- One document already **APPROVED**, with its approval history
-- One already **REJECTED**, carrying the reviewer's comments
-- One in **DRAFT** to drive live
+The source files are in the scratchpad at
+`/private/tmp/claude-501/s/701698312530/scratchpad/seed/` if you need to
+re-upload any of them. That directory is temporary and will be cleared
+eventually, so copy them somewhere durable if you want to keep them.
 
 ### 3. Check it starts
 
