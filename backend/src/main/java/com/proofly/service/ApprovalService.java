@@ -25,17 +25,20 @@ public class ApprovalService {
     private final DocumentVersionRepository versionRepository;
     private final UserRepository userRepository;
     private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public ApprovalService(ApprovalRepository approvalRepository,
                            DocumentRepository documentRepository,
                            DocumentVersionRepository versionRepository,
                            UserRepository userRepository,
-                           AuditService auditService) {
+                           AuditService auditService,
+                           NotificationService notificationService) {
         this.approvalRepository = approvalRepository;
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.userRepository = userRepository;
         this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -113,6 +116,13 @@ public class ApprovalService {
                 "Version " + version.getVersionNumber() + " sent to "
                         + reviewer.getEmail(), requester);
 
+        notificationService.notify(reviewer, requester,
+                NotificationType.APPROVAL_REQUESTED,
+                requester.getFullName() + " asked you to review \""
+                        + document.getTitle() + "\" (version "
+                        + version.getVersionNumber() + ")",
+                "Document", documentId);
+
         return ApprovalResponse.from(approval);
     }
 
@@ -158,6 +168,18 @@ public class ApprovalService {
                 "Version " + approval.getVersion().getVersionNumber()
                         + (comments == null || comments.isBlank() ? "" : ": " + comments),
                 decider);
+
+        // The requester is told, not the document owner: whoever asked for the
+        // review is the one waiting on the answer.
+        notificationService.notify(approval.getRequestedBy(), decider,
+                approved ? NotificationType.APPROVAL_GRANTED
+                         : NotificationType.APPROVAL_REJECTED,
+                decider.getFullName() + (approved ? " approved \"" : " rejected \"")
+                        + document.getTitle() + "\" (version "
+                        + approval.getVersion().getVersionNumber() + ")"
+                        + (approved || comments == null || comments.isBlank()
+                           ? "" : ": " + comments),
+                "Document", document.getId());
 
         return ApprovalResponse.from(approval);
     }

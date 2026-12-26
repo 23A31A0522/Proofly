@@ -135,3 +135,19 @@ export interface ApprovalResponse {
   decidedAt: string | null
   createdAt: string
 }
+
+export type NotificationType =
+  | 'APPROVAL_REQUESTED'
+  | 'APPROVAL_GRANTED'
+  | 'APPROVAL_REJECTED'
+
+export interface NotificationResponse {
+  id: number
+  type: NotificationType
+  message: string
+  entityType: string | null
+  entityId: number | null
+  read: boolean
+  readAt: string | null
+  createdAt: string
+}

@@ -41,7 +41,7 @@ public class AuditService {
                 actor == null ? null : actor.getId(),
                 actor == null ? null : actor.getEmail(),
                 actor == null ? null : actor.getRole(),
-                action, entityType, entityId, details, currentIpAddress()));
+                action, entityType, entityId, truncate(details), currentIpAddress()));
     }
 
     /**
@@ -58,7 +58,7 @@ public class AuditService {
 
         auditLogRepository.save(new AuditLog(
                 actorId, actorEmail, null, action, entityType, entityId,
-                details, currentIpAddress()));
+                truncate(details), currentIpAddress()));
     }
 
     @Transactional(readOnly = true)
@@ -70,6 +70,23 @@ public class AuditService {
         return auditLogRepository
                 .search(action, actorId, entityType, entityId, from, to, pageable)
                 .map(AuditLogResponse::from);
+    }
+
+    /** The details column's width. */
+    private static final int MAX_DETAILS = 1000;
+
+    /**
+     * Callers fold free-form text into details -- a rejection's comments, for
+     * one, which may themselves be 1000 characters. Without this a maximum
+     * length comment overflows the column and the insert takes the whole
+     * action down with it: the audit trail must never be what breaks the
+     * thing it is recording.
+     */
+    private static String truncate(String details) {
+        if (details == null || details.length() <= MAX_DETAILS) {
+            return details;
+        }
+        return details.substring(0, MAX_DETAILS - 1) + "\u2026";
     }
 
     /**

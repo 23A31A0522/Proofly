@@ -4,6 +4,7 @@ import com.proofly.repository.ApprovalRepository;
 import com.proofly.repository.AuditLogRepository;
 import com.proofly.repository.DocumentRepository;
 import com.proofly.repository.DocumentVersionRepository;
+import com.proofly.repository.NotificationRepository;
 import com.proofly.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,7 @@ abstract class AbstractIntegrationTest {
     @Autowired private AuditLogRepository auditLogs;
     @Autowired private DocumentVersionRepository documentVersions;
     @Autowired private DocumentRepository documents;
+    @Autowired private NotificationRepository notifications;
     @Autowired private UserRepository users;
 
     @BeforeEach
@@ -37,6 +39,8 @@ abstract class AbstractIntegrationTest {
         // Children before parents. audit_logs has no foreign keys by design,
         // but is cleared so per-test entry counts are predictable.
         auditLogs.deleteAll();
+        // notifications are foreign-keyed to users, so they go before them.
+        notifications.deleteAll();
         approvals.deleteAll();
         documentVersions.deleteAll();
         documents.deleteAll();

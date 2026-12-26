@@ -69,6 +69,7 @@ Apple × Nothing, and the rules are what keep it coherent — read `src/styles/i
 - Dark mode is a token swap under `prefers-color-scheme`. The dot grid needs its own opacity there — the same dots read much stronger on a dark field.
 - `prefers-reduced-motion` disables all of it.
 - **The diff is the one exception**: `--add` / `--del` are a second and third colour, because added versus removed is meaning, not decoration. Both are also marked with a gutter glyph and a left rule, so colour is never the only signal. Used nowhere outside `DiffView`.
+- `.app-user` sets `white-space: nowrap` so the header does not wrap at narrow widths, and that **inherits into anything rendered inside it** — the notification panel had to reset it or messages would not wrap. Watch for this with any future popover in the header.
 - Never make a `<td>` a flex container — it drops the cell's table role and the browser's fix-up mis-draws the border. Right-align and space the children instead.
 - A `title` attribute on a button becomes its **accessible name**, overriding the visible label. Use `aria-describedby` with visible helper text instead.
 
@@ -158,6 +159,21 @@ Binary types (PDF, Office, images) are compared on metadata only. Extracting the
 - `AuditAction` values are stored as strings. Add new constants; never rename or remove old ones, or existing history is orphaned.
 - `ipAddress` is the proxy's address behind a reverse proxy until `server.forward-headers-strategy` is set.
 
+### Notifications
+
+Raised by the approval flow only: the assigned reviewer on submission, the
+requester on a decision. `NotificationService.notify` uses `REQUIRED`, joining
+the caller's transaction, so a rolled-back approval cannot leave behind a
+notification about something that never happened — the opposite choice from
+`AuditService.recordIndependently`, and for the opposite reason.
+
+- Self-notification is skipped. An admin deciding their own request is not told what they just did.
+- `read_at` is nullable rather than a boolean: NULL is unread, a value records *when*. Re-reading keeps the first timestamp.
+- Personal, not administrable. Every endpoint acts on the caller's own rows and takes no user id; another user's notification id resolves to **404**, admins included. Oversight belongs in the audit log, not here.
+- Unlike `audit_logs` this table **is** foreign-keyed to users and cascades — an audit row must outlive its actor, an unread marker is worthless without one.
+- Both `NotificationService` and `AuditService` **truncate** their text. Callers fold a rejection's comments (up to 1000 chars) into a message, and an overflowing insert would take the whole approval down with it. The audit side was a real bug, found by the notification tests.
+- The header badge polls once a minute. A WebSocket would mean session handling and reconnects for a counter that can be a minute stale without harm.
+
 ### File storage
 
 `FileStorageService` owns every filesystem rule. Do not read or write `storage/documents/` from anywhere else.
@@ -183,9 +199,9 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 
 ## Roadmap position
 
-Done: the whole backend except notifications — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs.
-Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive) and approvals (submit for review, the reviewer queue, approve/reject).
-Remaining: notifications (11), the admin UI (users, audit log), testing and docs (14–15).
+Done: the whole backend — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs, notifications.
+Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive), approvals (submit for review, the reviewer queue, approve/reject) and the notification bell.
+Remaining: the admin UI (users, audit log), testing and docs (14–15). There is still no way to recover a locked-out admin account — worth adding with the user screens.
 
 The whole approval cycle has been exercised in a browser: submit, reject with
 comments, revise, resubmit, approve.

@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
+import { NotificationBell } from './NotificationBell'
+
 import { useAuth } from '../../hooks/useAuth'
 
 export function AppLayout() {
@@ -26,6 +28,7 @@ export function AppLayout() {
         </nav>
 
         <div className="app-user">
+          <NotificationBell />
           <span className="user-name">{user?.fullName}</span>
           <span className={`role-badge role-${user?.role.toLowerCase()}`}>
             {user?.role}

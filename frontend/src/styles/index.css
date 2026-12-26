@@ -1049,6 +1049,151 @@ a.doc-title:hover {
   color: var(--text);
 }
 
+/* ----------------------------------------------- notifications ------- */
+
+.bell-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bell-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+
+.bell-button:hover,
+.bell-button[aria-expanded='true'] {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* The one live thing in the header, so it earns the accent. */
+.bell-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  font-family: var(--mono);
+  font-size: 0.5625rem;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-000);
+  background: var(--accent);
+  border-radius: 7px;
+  animation: dot-in var(--base) var(--ease);
+}
+
+.bell-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: 320px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.1);
+  overflow: hidden;
+  animation: card-in var(--fast) var(--ease);
+  /* The panel lives inside .app-user, which sets nowrap to stop the header
+     wrapping at narrow widths. That inherits all the way down here and stops
+     messages wrapping, so it has to be reset at the panel boundary. */
+  white-space: normal;
+}
+
+.bell-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.bell-empty {
+  margin: 0;
+  padding: 1.75rem 0.85rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.bell-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+
+.bell-item:hover {
+  background: var(--surface-2, var(--bg));
+}
+
+.bell-list li:last-child .bell-item {
+  border-bottom: 0;
+}
+
+/* Unread is carried by weight and a dot, not a colour wash. */
+.bell-item-unread {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.bell-item-unread::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.bell-item-message {
+  flex: 1;
+  /* Without min-width:0 a flex item will not shrink below its longest word,
+     so the message overflows the panel and pushes the timestamp out. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.bell-item-when {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* -------------------------------------------------- approvals -------- */
 
 .danger-button {
