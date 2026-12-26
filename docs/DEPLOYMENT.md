@@ -1,5 +1,9 @@
 # Deployment
 
+> Development is on **Windows** (see [SETUP.md](SETUP.md)). This document
+> targets a **Linux server** for deployment, so its commands are bash and its
+> service unit is systemd. That split is deliberate, not an oversight.
+
 What has to change before Proofly faces anything other than localhost.
 
 This document is deliberately blunt about what is **not** production-ready.

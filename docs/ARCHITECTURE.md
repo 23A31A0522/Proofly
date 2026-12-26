@@ -24,20 +24,27 @@ The backend must be running for anything beyond the login screen to work.
 
 All backend commands run from `backend/`.
 
-```bash
-./mvnw test                                   # full suite, uses H2 — no MySQL, no env vars needed
-./mvnw test -Dtest=JwtServiceTest             # one test class
-./mvnw test -Dtest=JwtServiceTest#validTokenIsAccepted   # one method
-./mvnw compile
-./mvnw spring-boot:run                        # needs JWT_SECRET and DB_PASSWORD exported
+```powershell
+.\mvnw.cmd test                                 # full suite (135), uses H2 — no MySQL, no env vars
+.\mvnw.cmd test -Dtest=JwtServiceTest           # one test class
+.\mvnw.cmd test "-Dtest=JwtServiceTest#validTokenIsAccepted"   # one method — quotes required, # is a comment
+.\mvnw.cmd compile
+.\mvnw.cmd spring-boot:run                      # needs JWT_SECRET and DB_PASSWORD set
 ```
 
 The app will not start without these in the environment:
 
-```bash
-export JWT_SECRET="$(openssl rand -base64 48)"   # must be Base64, >=32 bytes decoded (HS256)
-read -rs "DB_PASSWORD?MySQL password: " && export DB_PASSWORD
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $bytes = New-Object byte[] 48; $rng.GetBytes($bytes); $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+$secure = Read-Host "MySQL password" -AsSecureString; $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 ```
+
+**This is a Windows project.** Commands are PowerShell; there is no `openssl`,
+`export` or `read -rs`. `.\mvnw.cmd`, not `./mvnw` — and the leading `.\` is
+required, since PowerShell will not run a program from the current directory
+without it. In a `-Dtest=Class#method` argument the `#` starts a PowerShell
+comment, so the whole argument must be quoted or the method filter is silently
+dropped and the entire class runs.
 
 Optional, creates the first admin when no ADMIN row exists:
 `PROOFLY_ADMIN_EMAIL`, `PROOFLY_ADMIN_PASSWORD`, `PROOFLY_ADMIN_NAME`.

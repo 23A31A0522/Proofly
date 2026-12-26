@@ -2,10 +2,10 @@
 
 Spring Boot 4 REST API. Base package `com.proofly`.
 
-```bash
-./mvnw spring-boot:run   # needs JWT_SECRET and DB_PASSWORD exported
-./mvnw test              # 123 tests, H2 -- no MySQL or env vars needed
-./mvnw clean package     # runs the tests, then builds the jar
+```powershell
+.\mvnw.cmd spring-boot:run   # needs JWT_SECRET and DB_PASSWORD set
+.\mvnw.cmd test              # 135 tests, H2 -- no MySQL or env vars needed
+.\mvnw.cmd clean package     # runs the tests, then builds the jar
 ```
 
 Configuration is read from the environment; `.env.example` lists every

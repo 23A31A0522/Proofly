@@ -143,29 +143,48 @@ conventional application code.
 
 ## Quick start
 
-You need **Java 21**, **Node 20+** and a running **MySQL 8**.
+You need **Java 21**, **Node 20+** and a running **MySQL 8**. The commands
+below are **PowerShell on Windows**, which is what the project is developed
+and demonstrated on.
 
-```bash
+```powershell
 mysql -u root -p -e "CREATE DATABASE proofly_db CHARACTER SET utf8mb4;"
 ```
 
-**Backend** — from `backend/`:
+**Backend** — from `backend/`. The signing key must be Base64 and at least 32
+bytes decoded; Windows has no `openssl`, so this uses .NET:
 
-```bash
-export JWT_SECRET="$(openssl rand -base64 48)"
-read -rs "DB_PASSWORD?MySQL password: " && export DB_PASSWORD
-export PROOFLY_ADMIN_EMAIL="you@example.com"
-read -rs "PROOFLY_ADMIN_PASSWORD?First admin password: " && export PROOFLY_ADMIN_PASSWORD
-./mvnw spring-boot:run
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $bytes = New-Object byte[] 48; $rng.GetBytes($bytes); $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+```
+
+```powershell
+$secure = Read-Host "MySQL password" -AsSecureString; $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+```
+
+```powershell
+$env:PROOFLY_ADMIN_EMAIL = "you@example.com"
+```
+
+```powershell
+$secure = Read-Host "First admin password" -AsSecureString; $env:PROOFLY_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+```
+
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
 Flyway creates the schema on first start, and the bootstrap creates your first
 administrator.
 
-**Frontend** — from `frontend/`, in a second terminal:
+**Frontend** — from `frontend/`, in a second PowerShell window:
 
-```bash
-npm install && npm run dev
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
 ```
 
 Open <http://localhost:5173> and sign in with the admin credentials above.
@@ -278,11 +297,15 @@ Full request and response shapes are in **[docs/api/README.md](docs/api/README.m
 
 ## Testing
 
-```bash
-cd backend && ./mvnw test
+```powershell
+cd backend
 ```
 
-**123 tests.** They need no MySQL, no running server and no environment
+```powershell
+.\mvnw.cmd test
+```
+
+**135 tests.** They need no MySQL, no running server and no environment
 variables: the test profile uses in-memory H2 in MySQL mode with a throwaway
 signing key.
 
