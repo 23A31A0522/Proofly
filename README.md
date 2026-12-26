@@ -12,8 +12,40 @@ append-only audit trail.
 
 ---
 
+## Screenshots
+
+### Version comparison
+
+Two versions side by side — both sets of line numbers, so you can see where
+content moved as well as what changed — with the review history underneath.
+
+![Comparing two versions of a document](docs/screenshots/version-diff.jpg)
+
+### Documents
+
+Each document shows its current version and where it sits in the lifecycle.
+
+![The document list](docs/screenshots/documents.jpg)
+
+### Approvals
+
+The reviewer's queue. A decision is tied to the exact version submitted, not
+just the document.
+
+![The reviewer's approval queue](docs/screenshots/approvals.jpg)
+
+### User administration
+
+Roles and access, admin only. An admin cannot demote or deactivate themselves,
+so the last admin cannot be locked out.
+
+![User administration](docs/screenshots/users.jpg)
+
+---
+
 ## Contents
 
+- [Screenshots](#screenshots)
 - [What it does](#what-it-does)
 - [Stack](#stack)
 - [Quick start](#quick-start)

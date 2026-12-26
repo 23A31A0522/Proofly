@@ -17,8 +17,8 @@ exist. All three demo accounts share the password `ProoflyDemo1`.
 | Name | Email | Role | Use it for |
 |---|---|---|---|
 | Proofly Administrator | `admin@proofly.test` | ADMIN | Users and Audit screens |
-| Arjun Mehta | `arjun.mehta@proofly.test` | MANAGER | Approving and rejecting |
-| Kavya Rao | `kavya.rao@proofly.test` | EMPLOYEE | Authoring; shows the restricted view |
+| Demo Reviewer | `reviewer@proofly.test` | MANAGER | Approving and rejecting |
+| Demo Author | `author@proofly.test` | EMPLOYEE | Authoring; shows the restricted view |
 
 The administrator's password is the one chosen when the backend was last
 started — it is not written down anywhere, here included.
@@ -28,13 +28,14 @@ If the project is ever deployed, change both demo passwords first.
 
 ### 2. The seeded documents
 
-Three documents, all owned by Kavya Rao, one in each state worth showing:
+Four documents, all owned by Demo Author, one in each state worth showing:
 
 | Document | State | What it demonstrates |
 |---|---|---|
 | **Employee Handbook** | APPROVED, v2 | The full cycle: two versions, submitted, approved with comments |
 | **Travel Policy** | REJECTED, v1 | A rejection carrying the reviewer's reasons, editable again |
 | **Project Charter: Orchard** | DRAFT, v2 | Free to drive live — submit it during the demo |
+| **Data Retention Policy** | PENDING_APPROVAL, v1 | Already in the reviewer's queue — approve or reject it live without needing the author to submit first |
 
 All of it was created through the real API, so the version history, approval
 records, notifications and audit trail are genuine rather than inserted.
