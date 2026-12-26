@@ -82,6 +82,16 @@ A `Document` holds identity, ownership, status and `currentVersionNo`. Content l
 - Content may only change while status is `DRAFT` or `REJECTED` — otherwise 409. An approver must be able to trust that the approved bytes are still there.
 - Archive instead of delete.
 
+### Approvals
+
+An `Approval` points at the exact `DocumentVersion` submitted, not merely the document, so a decision is always traceable to the bytes the reviewer saw.
+
+- Submitting moves the document to `PENDING_APPROVAL`, which the status rule above freezes — the content cannot shift mid-review.
+- Rejection sets the document to `REJECTED`, which is editable again, so the owner revises and resubmits. Approval leaves it frozen.
+- Only the assigned reviewer, or an admin as fallback, may decide; a rejection must carry comments. A reviewer must be a MANAGER or ADMIN and may not be the requester.
+- One pending request per document at a time (409).
+- Decided rows are never rewritten. The table *is* the approval history.
+
 ### File storage
 
 `FileStorageService` owns every filesystem rule. Do not read or write `storage/documents/` from anywhere else.
@@ -107,5 +117,5 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 
 ## Roadmap position
 
-Done: auth, RBAC, user management, document upload/download/list, version history, restore.
-Remaining: comparison (8), approval workflow (9), audit logs (10), notifications (11), React frontend (12–13), testing and docs (14–15).
+Done: auth, RBAC, user management, document upload/download/list, version history, restore, approval workflow.
+Remaining: comparison (8), audit logs (10), notifications (11), React frontend (12–13), testing and docs (14–15).
