@@ -10,6 +10,13 @@ Built as a full-stack application — Spring Boot 4 REST API and a React
 single-page frontend — with authentication, role-based access control and an
 append-only audit trail.
 
+**Live demo — [proofly-xyva.onrender.com](https://proofly-xyva.onrender.com)**
+
+Hosted on a free tier, so the first request after a quiet spell wakes the
+instance and can take a minute. Uploaded files do not survive a restart there;
+that limitation and the rest of the hosting trade-offs are written up in
+[docs/HOSTING.md](docs/HOSTING.md).
+
 ---
 
 ## Screenshots
