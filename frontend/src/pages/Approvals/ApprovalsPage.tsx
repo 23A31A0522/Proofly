@@ -65,7 +65,7 @@ export function ApprovalsPage() {
         </div>
       </div>
 
-      <div className="filter-bar">
+      <div className="filters">
         <label className="sr-only" htmlFor="statusFilter">
           Filter by status
         </label>
@@ -174,7 +174,7 @@ export function ApprovalsPage() {
       )}
 
       {totalPages > 1 && (
-        <div className="pagination">
+        <div className="pager">
           <button
             type="button"
             className="ghost-button"

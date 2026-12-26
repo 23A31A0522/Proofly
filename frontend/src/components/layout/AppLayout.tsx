@@ -24,7 +24,12 @@ export function AppLayout() {
               reviewer sees their queue and an employee sees the reviews
               they asked for. */}
           <NavLink to="/approvals">Approvals</NavLink>
-          {user?.role === 'ADMIN' && <NavLink to="/users">Users</NavLink>}
+          {user?.role === 'ADMIN' && (
+            <>
+              <NavLink to="/users">Users</NavLink>
+              <NavLink to="/audit">Audit</NavLink>
+            </>
+          )}
         </nav>
 
         <div className="app-user">

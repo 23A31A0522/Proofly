@@ -3,6 +3,7 @@ package com.proofly.controller;
 import com.proofly.dto.request.CreateUserRequest;
 import com.proofly.dto.request.UpdateRoleRequest;
 import com.proofly.dto.request.UpdateStatusRequest;
+import com.proofly.dto.request.ResetPasswordRequest;
 import com.proofly.dto.request.UpdateUserRequest;
 import com.proofly.dto.response.ReviewerResponse;
 import com.proofly.dto.response.UserResponse;
@@ -91,6 +92,18 @@ public class UserController {
                                @Valid @RequestBody UpdateUserRequest request,
                                @AuthenticationPrincipal User actingUser) {
         return userService.update(id, request, actingUser);
+    }
+
+    /**
+     * Administrative password reset. Admin-only, audited, and the new password
+     * is neither echoed back nor logged.
+     */
+    @PatchMapping("/{id}/password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public UserResponse resetPassword(@PathVariable Long id,
+                                      @Valid @RequestBody ResetPasswordRequest request,
+                                      @AuthenticationPrincipal User actor) {
+        return userService.resetPassword(id, request, actor);
     }
 
     @PatchMapping("/{id}/role")

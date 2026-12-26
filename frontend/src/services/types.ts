@@ -151,3 +151,38 @@ export interface NotificationResponse {
   readAt: string | null
   createdAt: string
 }
+
+export interface AuditLogResponse {
+  id: number
+  actorId: number | null
+  actorEmail: string | null
+  actorRole: Role | null
+  action: string
+  entityType: string | null
+  entityId: number | null
+  details: string | null
+  ipAddress: string | null
+  createdAt: string
+}
+
+/** Kept in step with the AuditAction enum; new values must be added here. */
+export const AUDIT_ACTIONS = [
+  'LOGIN_SUCCEEDED',
+  'LOGIN_FAILED',
+  'USER_REGISTERED',
+  'USER_CREATED',
+  'USER_UPDATED',
+  'USER_ROLE_CHANGED',
+  'USER_ACTIVATED',
+  'USER_DEACTIVATED',
+  'USER_PASSWORD_RESET',
+  'DOCUMENT_UPLOADED',
+  'DOCUMENT_UPDATED',
+  'DOCUMENT_ARCHIVED',
+  'DOCUMENT_DOWNLOADED',
+  'VERSION_ADDED',
+  'VERSION_RESTORED',
+  'APPROVAL_REQUESTED',
+  'APPROVAL_GRANTED',
+  'APPROVAL_REJECTED',
+] as const

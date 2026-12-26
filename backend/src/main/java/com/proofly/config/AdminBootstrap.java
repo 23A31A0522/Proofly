@@ -26,6 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * Deliberately no default password. A shipped default admin credential is one
  * of the most commonly exploited weaknesses in self-hosted applications.
+ *
+ * It also provides break-glass recovery. Every administrative path needs an
+ * admin to already be reachable, so if the only ADMIN password is lost there
+ * is otherwise no way back in short of editing the database by hand. Setting
+ * PROOFLY_ADMIN_RESET=true resets the named account's password on the next
+ * start. That is gated on environment access, which is not much of a gate --
+ * but anyone who can set the server's environment can already read its
+ * database credentials, so this grants no authority they did not have. It
+ * stays off by default and announces itself loudly when used.
  */
 @Component
 public class AdminBootstrap implements ApplicationRunner {
@@ -37,24 +46,34 @@ public class AdminBootstrap implements ApplicationRunner {
     private final String adminEmail;
     private final String adminPassword;
     private final String adminName;
+    private final boolean adminReset;
 
     public AdminBootstrap(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             @Value("${proofly.bootstrap.admin-email:}") String adminEmail,
             @Value("${proofly.bootstrap.admin-password:}") String adminPassword,
-            @Value("${proofly.bootstrap.admin-name:Proofly Administrator}") String adminName) {
+            @Value("${proofly.bootstrap.admin-name:Proofly Administrator}") String adminName,
+            @Value("${proofly.bootstrap.admin-reset:false}") boolean adminReset) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
         this.adminName = adminName;
+        this.adminReset = adminReset;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+
+        // Break-glass first: it is the one path that runs when an ADMIN does
+        // exist, which is precisely the locked-out case.
+        if (adminReset) {
+            resetLockedOutAdmin();
+            return;
+        }
 
         if (userRepository.existsByRole(Role.ADMIN)) {
             log.debug("Admin bootstrap skipped: an ADMIN already exists.");
@@ -89,4 +108,39 @@ public class AdminBootstrap implements ApplicationRunner {
         log.info("Bootstrap ADMIN created for {}. Change this password after first login.",
                 adminEmail);
     }
+
+    /**
+     * Resets the named account's password, restores it to an active ADMIN,
+     * and says so in the log. The password itself is never logged.
+     *
+     * Requires both the email and the password, so turning the flag on alone
+     * does nothing.
+     */
+    private void resetLockedOutAdmin() {
+        if (adminEmail.isBlank() || adminPassword.isBlank()) {
+            log.error("PROOFLY_ADMIN_RESET is set but PROOFLY_ADMIN_EMAIL and "
+                    + "PROOFLY_ADMIN_PASSWORD were not both supplied. Nothing was changed.");
+            return;
+        }
+
+        User user = userRepository.findByEmail(adminEmail).orElse(null);
+        if (user == null) {
+            log.error("PROOFLY_ADMIN_RESET is set but no account exists for {}. "
+                    + "Nothing was changed. Clear the flag and use the normal "
+                    + "bootstrap to create the first administrator.", adminEmail);
+            return;
+        }
+
+        user.setPassword(passwordEncoder.encode(adminPassword));
+        user.setRole(Role.ADMIN);
+        user.setActive(true);
+        userRepository.save(user);
+
+        log.warn("""
+                BREAK-GLASS ADMIN RESET APPLIED to {}. The account is now an active \
+                ADMIN with the supplied password. Unset PROOFLY_ADMIN_RESET and \
+                restart, or every restart will reset this password again.""",
+                adminEmail);
+    }
 }
+

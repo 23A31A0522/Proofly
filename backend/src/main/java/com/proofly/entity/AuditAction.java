@@ -19,6 +19,7 @@ public enum AuditAction {
     USER_ROLE_CHANGED,
     USER_ACTIVATED,
     USER_DEACTIVATED,
+    USER_PASSWORD_RESET,
 
     // Documents
     DOCUMENT_UPLOADED,

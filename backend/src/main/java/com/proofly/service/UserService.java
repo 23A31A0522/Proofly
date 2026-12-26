@@ -2,6 +2,7 @@ package com.proofly.service;
 
 import com.proofly.dto.request.CreateUserRequest;
 import com.proofly.dto.request.UpdateRoleRequest;
+import com.proofly.dto.request.ResetPasswordRequest;
 import com.proofly.dto.request.UpdateUserRequest;
 import java.util.List;
 
@@ -113,6 +114,31 @@ public class UserService {
      * An admin may not change their own role: that is the escalation /
      * self-lockout path, and it would let the last admin demote themselves.
      */
+    /**
+     * Sets a user's password on their behalf.
+     *
+     * Note what this does NOT do: the JWT subject is the user's email, not a
+     * password hash or a token version, so tokens already issued to this user
+     * keep working until they expire. Closing that would mean a token version
+     * column bumped on every credential change -- worth doing before this is
+     * ever used to lock out a compromised account, and not worth pretending
+     * is already true.
+     *
+     * The new password is never logged and never returned.
+     */
+    @Transactional
+    public UserResponse resetPassword(Long id, ResetPasswordRequest request,
+                                      User actor) {
+        User user = findOrThrow(id);
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+
+        auditService.record(AuditAction.USER_PASSWORD_RESET, "User", id,
+                "Password reset for " + user.getEmail(), actor);
+
+        return UserResponse.from(user);
+    }
+
     @Transactional
     public UserResponse updateRole(Long id, UpdateRoleRequest request, User actor) {
         if (id.equals(actor.getId())) {

@@ -1049,6 +1049,50 @@ a.doc-title:hover {
   color: var(--text);
 }
 
+/* -------------------------------------------------- admin ------------ */
+
+/* Role badges reuse the status-badge shape so the tables stay one family.
+   The dot is drawn with currentColor, so the colour is what sets it. */
+.status-admin { color: var(--accent); border-color: var(--accent-soft); }
+.status-manager { color: var(--text); }
+.status-employee { color: var(--text-faint); }
+
+.trail-count {
+  margin: 0 0 0.6rem;
+  color: var(--text-faint);
+}
+
+.action-tag {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.action-neutral { color: var(--text-muted); }
+.action-negative { color: var(--text); }
+
+/* The only audit row that earns colour: a failed sign-in. */
+.action-alert { color: var(--accent); }
+
+.actor-email {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.trail-details {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.filters input[type='date'] {
+  width: auto;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
 /* ----------------------------------------------- notifications ------- */
 
 .bell-wrap {

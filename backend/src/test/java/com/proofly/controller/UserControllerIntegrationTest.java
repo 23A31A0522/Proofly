@@ -281,5 +281,90 @@ class UserControllerIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/users/reviewers"))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ---------------- password reset ----------------
+
+    @Test
+    @DisplayName("an admin can reset a password, and the user signs in with the new one")
+    void adminCanResetPassword() throws Exception {
+        mockMvc.perform(patch("/api/users/" + employee.getId() + "/password")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"BrandNewPass9\"}"))
+                .andExpect(status().isOk())
+                // The response must never echo the credential back.
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.newPassword").doesNotExist());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"employee@proofly.test\","
+                                + "\"password\":\"BrandNewPass9\"}"))
+                .andExpect(status().isOk());
+
+        // And the old one stops working.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"employee@proofly.test\","
+                                + "\"password\":\"TestPass123\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("an employee cannot reset anyone's password, their own included")
+    void employeeCannotResetPasswords() throws Exception {
+        mockMvc.perform(patch("/api/users/" + admin.getId() + "/password")
+                        .header("Authorization", bearer(employeeToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"TakeoverPass1\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/api/users/" + employee.getId() + "/password")
+                        .header("Authorization", bearer(employeeToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"TakeoverPass1\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("a short password is refused")
+    void shortPasswordIsRejected() throws Exception {
+        mockMvc.perform(patch("/api/users/" + employee.getId() + "/password")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors").exists());
+    }
+
+    @Test
+    @DisplayName("resetting an unknown user is 404")
+    void resetUnknownUserIsNotFound() throws Exception {
+        mockMvc.perform(patch("/api/users/999999/password")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"BrandNewPass9\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("the reset is written to the audit trail, without the password")
+    void resetIsAudited() throws Exception {
+        mockMvc.perform(patch("/api/users/" + employee.getId() + "/password")
+                        .header("Authorization", bearer(adminToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"BrandNewPass9\"}"))
+                .andExpect(status().isOk());
+
+        String body = mockMvc.perform(get("/api/audit-logs?action=USER_PASSWORD_RESET")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].entityType").value("User"))
+                .andReturn().getResponse().getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(body)
+                .doesNotContain("BrandNewPass9");
+    }
 }
+
 

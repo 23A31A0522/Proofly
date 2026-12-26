@@ -71,6 +71,8 @@ Apple × Nothing, and the rules are what keep it coherent — read `src/styles/i
 - **The diff is the one exception**: `--add` / `--del` are a second and third colour, because added versus removed is meaning, not decoration. Both are also marked with a gutter glyph and a left rule, so colour is never the only signal. Used nowhere outside `DiffView`.
 - `.app-user` sets `white-space: nowrap` so the header does not wrap at narrow widths, and that **inherits into anything rendered inside it** — the notification panel had to reset it or messages would not wrap. Watch for this with any future popover in the header.
 - Never make a `<td>` a flex container — it drops the cell's table role and the browser's fix-up mis-draws the border. Right-align and space the children instead.
+- The real class names are `.filters` and `.pager` — not `.filter-bar` or `.pagination`. Getting these wrong fails silently: the markup renders unstyled rather than erroring.
+- Role badges reuse `.status-badge`, whose dot is drawn with `currentColor`. Set `color` to change it; a custom property does nothing.
 - A `title` attribute on a button becomes its **accessible name**, overriding the visible label. Use `aria-describedby` with visible helper text instead.
 
 ## Frontend
@@ -116,6 +118,10 @@ Convention: a caller who may not see a row gets **404, not 403**, so ids are not
 Role rules: ADMIN manages users and may edit any document. MANAGER reads all documents for review but **cannot edit** them. EMPLOYEE sees only its own.
 
 Registration always creates `EMPLOYEE` — never make it role-selectable, that is the self-promotion hole. Admins are made by another admin or by `AdminBootstrap`.
+
+**Password reset** (`PATCH /api/users/{id}/password`) is administrative: admin-only, no current-password field, audited as `USER_PASSWORD_RESET`, and the new value is never echoed or logged. It does **not** invalidate existing sessions — the JWT subject is the email, not a password hash, so tokens already issued keep working until they expire. Closing that needs a token-version column bumped on every credential change; do that before relying on a reset to lock out a compromised account.
+
+**Break-glass recovery.** Every admin path needs an admin to already be reachable, so a lost admin password is otherwise unrecoverable without hand-editing the database. `PROOFLY_ADMIN_RESET=true`, with `PROOFLY_ADMIN_EMAIL` and `PROOFLY_ADMIN_PASSWORD`, resets that account on the next start and restores it to an active ADMIN. Off by default, creates nothing, logs loudly, and the flag alone does nothing without both credentials. Unset it afterwards or every restart resets the password again.
 
 ### Documents and versions
 
@@ -201,7 +207,8 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 
 Done: the whole backend — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs, notifications.
 Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive), approvals (submit for review, the reviewer queue, approve/reject) and the notification bell.
-Remaining: the admin UI (users, audit log), testing and docs (14–15). There is still no way to recover a locked-out admin account — worth adding with the user screens.
+Admin: the users screen (create, edit, role, activate/deactivate, password reset) and the audit log viewer with action, entity and date filters.
+Remaining: testing and docs (14–15).
 
 The whole approval cycle has been exercised in a browser: submit, reject with
 comments, revise, resubmit, approve.
