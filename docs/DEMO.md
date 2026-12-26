@@ -54,9 +54,12 @@ eventually, so copy them somewhere durable if you want to keep them.
 ### 3. Check it starts
 
 Do a cold start the night before, not ten minutes beforehand. The backend
-needs `JWT_SECRET` and `DB_PASSWORD` exported in its own terminal — a fresh
-window will not have them, and that is the single most likely thing to go
-wrong.
+needs `JWT_SECRET` and `DB_PASSWORD` set in its own PowerShell window — a
+fresh window will not have them, and that is the single most likely thing to
+go wrong. The commands are in [SETUP.md](SETUP.md) step 3.
+
+Rehearse it from a **fresh clone** at least once. A folder that has already
+been built hides every missing prerequisite.
 
 ### 4. Know your token lifetime
 
@@ -64,6 +67,71 @@ wrong.
 screen mid-sentence. If that happens, say "that's the session expiring, which
 is deliberate" and sign back in — it is a feature, but only if you name it
 before the examiner does.
+
+---
+
+## Demo day: the fifteen minutes before
+
+Start early. Everything here is slow exactly once, and that once must not be
+while someone is watching.
+
+**T-15 — MySQL.** Confirm the service is running, not just installed:
+
+```powershell
+Get-Service -Name "MySQL*"
+```
+
+`Running` is what you want. If it says `Stopped`, start it from Services and
+give it a moment before the backend tries to connect.
+
+**T-12 — the backend.** A fresh PowerShell window in `backend`, the three
+variables from [SETUP.md](SETUP.md) step 3, then:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Wait for `Started ProoflyBackendApplication` before touching anything else.
+Leave the window open and visible — if a question gets technical, the live log
+is a better answer than a description of it.
+
+**T-8 — the frontend.** A second PowerShell window in `frontend`:
+
+```powershell
+npm run dev
+```
+
+`npm install` should already have been run. It is not a thing to do now.
+
+**T-5 — the browser, and the one trick worth knowing.**
+
+The token lives in `localStorage`, which is per browser profile. So a normal
+window and a **private window** are two independent sessions, and you can be
+signed in as two different people at once:
+
+| Window | Account | Sitting on |
+|---|---|---|
+| Normal | `author@proofly.test` | Documents |
+| Private | `reviewer@proofly.test` | Approvals |
+
+That removes the clumsiest part of the whole demo — signing out and back in to
+switch roles, four times, while talking. Alt-Tab instead.
+
+**T-2 — the room.** Power plugged in. Notifications off (Win+N, Focus
+assistant, or just Do Not Disturb). Every unrelated window closed. This guide
+open on a phone or second screen, not on the screen being presented.
+
+### Do not, in front of anyone
+
+- `npm install` — minutes of scrolling output
+- The **first ever** `.\mvnw.cmd` run — it downloads Maven itself
+- A cold MySQL start
+- Signing in more than fifteen minutes before you begin; the token expires
+
+### If you only have two minutes
+
+Sign in as the author, open the Employee Handbook, hit **Compare**. The diff
+is the thing people remember. Everything else is supporting material.
 
 ---
 
