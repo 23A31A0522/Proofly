@@ -3,7 +3,9 @@
 
 ## Project
 
-Proofly — document version control and approval system. Spring Boot 4 REST API (`backend/`) plus a React frontend (`frontend/`, not yet initialized; no `package.json`).
+Proofly — document version control and approval system. Spring Boot 4 REST API (`backend/`) plus a React + Vite frontend (`frontend/`).
+
+User-facing documentation lives in `README.md` and `docs/` (SETUP, DEPLOYMENT, api). This file is the working notes; keep the two in step when behaviour changes.
 
 ## Commands
 
@@ -208,7 +210,8 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 Done: the whole backend — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs, notifications.
 Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive), approvals (submit for review, the reviewer queue, approve/reject) and the notification bell.
 Admin: the users screen (create, edit, role, activate/deactivate, password reset) and the audit log viewer with action, entity and date filters.
-Remaining: testing and docs (14–15).
+Documentation: README, setup guide, deployment guide, API reference, `.env.example`.
+Remaining: a final testing and bug-fixing pass (14).
 
 The whole approval cycle has been exercised in a browser: submit, reject with
 comments, revise, resubmit, approve.
