@@ -1,5 +1,11 @@
 import { ApiError, api, tokenStore } from './apiClient'
-import type { DocumentResponse, DocumentStatus, Page } from './types'
+import type {
+  DocumentComparisonResponse,
+  DocumentResponse,
+  DocumentStatus,
+  DocumentVersionResponse,
+  Page,
+} from './types'
 
 export interface DocumentQuery {
   search?: string
@@ -20,6 +26,40 @@ export const documentService = {
   },
 
   getById: (id: number) => api.get<DocumentResponse>(`/api/documents/${id}`),
+
+  listVersions: (id: number) =>
+    api.get<DocumentVersionResponse[]>(`/api/documents/${id}/versions`),
+
+  addVersion: (id: number, changeNote: string, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    // changeNote is a @RequestParam on the server; as a multipart form field
+    // Spring binds it the same way.
+    if (changeNote) formData.append('changeNote', changeNote)
+    return api.upload<DocumentVersionResponse>(
+      `/api/documents/${id}/versions`,
+      formData,
+    )
+  },
+
+  /** Restoring appends a new version. Nothing is rewound or deleted. */
+  restoreVersion: (id: number, versionNumber: number, changeNote?: string) => {
+    const query = changeNote ? `?changeNote=${encodeURIComponent(changeNote)}` : ''
+    return api.post<DocumentVersionResponse>(
+      `/api/documents/${id}/versions/${versionNumber}/restore${query}`,
+    )
+  },
+
+  compare: (id: number, from: number, to: number) =>
+    api.get<DocumentComparisonResponse>(
+      `/api/documents/${id}/compare?from=${from}&to=${to}`,
+    ),
+
+  update: (id: number, title: string, description: string) =>
+    api.put<DocumentResponse>(`/api/documents/${id}`, { title, description }),
+
+  archive: (id: number) =>
+    api.patch<DocumentResponse>(`/api/documents/${id}/archive`),
 
   upload: (title: string, description: string, file: File) => {
     const formData = new FormData()

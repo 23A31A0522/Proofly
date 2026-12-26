@@ -54,3 +54,55 @@ export interface Page<T> {
   first: boolean
   last: boolean
 }
+
+export interface DocumentVersionResponse {
+  id: number
+  versionNumber: number
+  originalFilename: string
+  contentType: string
+  fileSize: number
+  checksumSha256: string
+  changeNote: string | null
+  createdById: number
+  createdByName: string
+  createdAt: string
+}
+
+export type DiffType = 'UNCHANGED' | 'ADDED' | 'REMOVED'
+
+export interface DiffLine {
+  type: DiffType
+  /** Line number in the older version; null for an added line. */
+  fromLine: number | null
+  /** Line number in the newer version; null for a removed line. */
+  toLine: number | null
+  text: string
+}
+
+export interface VersionSummary {
+  versionNumber: number
+  originalFilename: string
+  contentType: string
+  fileSize: number
+  checksumSha256: string
+  createdAt: string
+}
+
+/**
+ * Three booleans, because three different things can be true: the bytes match,
+ * the content is text at all, and the diff actually ran. When `completed` is
+ * false, `note` says why -- an empty `lines` array must never be read as
+ * "no changes".
+ */
+export interface DocumentComparisonResponse {
+  documentId: number
+  from: VersionSummary
+  to: VersionSummary
+  identical: boolean
+  comparable: boolean
+  completed: boolean
+  note: string | null
+  linesAdded: number
+  linesRemoved: number
+  lines: DiffLine[]
+}

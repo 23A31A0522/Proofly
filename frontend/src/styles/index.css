@@ -45,6 +45,17 @@
   --solid: var(--ink-950);
   --solid-text: var(--ink-000);
 
+  /*
+   * The one deliberate exception to the single-accent rule. A diff has to
+   * distinguish two states at a glance, and that is meaning, not decoration.
+   * Used nowhere outside the diff. Both are also marked with a glyph, so the
+   * colour is never the only signal.
+   */
+  --add: #1a7f45;
+  --add-bg: rgba(26, 127, 69, 0.07);
+  --del: #b4232a;
+  --del-bg: rgba(214, 35, 44, 0.07);
+
   --danger: #b4232a;
   --danger-bg: rgba(214, 35, 44, 0.07);
   --danger-border: rgba(214, 35, 44, 0.22);
@@ -85,6 +96,11 @@
 
     --solid: #fafafa;
     --solid-text: #09090a;
+
+    --add: #4ade80;
+    --add-bg: rgba(74, 222, 128, 0.09);
+    --del: #ff6b72;
+    --del-bg: rgba(255, 107, 114, 0.09);
 
     --danger: #ff6b72;
     --danger-bg: rgba(255, 77, 85, 0.1);
@@ -782,6 +798,293 @@ input[type='file']::file-selector-button:hover {
   margin-top: 1.75rem;
 }
 
+/* ------------------------------------------------ detail page --------- */
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.back-link:hover {
+  color: var(--text);
+  transform: translateX(-2px);
+}
+
+a.doc-title {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--fast) var(--ease);
+}
+
+a.doc-title:hover {
+  color: var(--accent);
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+}
+
+.ghost-button {
+  padding: 0.55rem 0.95rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.ghost-button:hover:not(:disabled) {
+  border-color: var(--text-faint);
+}
+
+.ghost-button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.ghost-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.section-head {
+  margin: 2.25rem 0 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.notice {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.current-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent-soft);
+  border-radius: 3px;
+}
+
+.change-note {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.row-actions {
+  /* Deliberately not a flex container: display:flex on a <td> drops its
+     table-cell role, and the browser's anonymous fix-up then mis-draws the
+     cell border. Right-alignment plus spacing on the buttons does the same
+     job without leaving the table layout. */
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-actions .link-button + .link-button {
+  margin-left: 0.9rem;
+}
+
+.modal-sub {
+  margin: -0.75rem 0 1.25rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------- comparison ------- */
+
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.compare-bar select {
+  width: auto;
+  min-width: 84px;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.compare-arrow {
+  color: var(--text-faint);
+}
+
+.diff {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  animation: page-in var(--base) var(--ease);
+}
+
+.diff-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.diff-count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.diff-count-added { color: var(--add); }
+.diff-count-removed { color: var(--del); }
+
+.diff-body {
+  max-height: 540px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.diff-line {
+  display: flex;
+  align-items: baseline;
+  border-left: 2px solid transparent;
+}
+
+.diff-gutter {
+  flex: none;
+  width: 3rem;
+  padding-right: 0.6rem;
+  text-align: right;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.diff-mark {
+  flex: none;
+  width: 1.4rem;
+  text-align: center;
+  user-select: none;
+}
+
+.diff-text {
+  flex: 1;
+  padding-right: 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-added {
+  background: var(--add-bg);
+  border-left-color: var(--add);
+}
+
+.diff-added .diff-mark { color: var(--add); }
+
+.diff-removed {
+  background: var(--del-bg);
+  border-left-color: var(--del);
+}
+
+.diff-removed .diff-mark { color: var(--del); }
+
+.diff-notice {
+  padding: 2rem 1.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: page-in var(--base) var(--ease);
+}
+
+.diff-notice p { margin: 0 0 0.4rem; }
+
+.diff-notice-title {
+  font-weight: 550;
+  color: var(--text);
+}
+
+.checksum-pair {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin: 1.25rem 0 0;
+}
+
+.checksum-pair dd {
+  margin: 0.25rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+/* --------------------------------------------------- archive ---------- */
+
+.danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.danger-title {
+  margin: 0;
+  font-weight: 550;
+  font-size: 0.9375rem;
+}
+
+.danger-zone .field-hint { margin-top: 0.2rem; }
+
+/* ------------------------------------------------------ a11y util ----- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------------------------------------------------- narrow ---------- */
 
 @media (max-width: 720px) {
@@ -820,6 +1123,20 @@ input[type='file']::file-selector-button:hover {
   .data-table th:nth-child(5),
   .data-table td:nth-child(5) {
     display: none;
+  }
+
+  .head-actions,
+  .compare-bar {
+    flex-wrap: wrap;
+  }
+
+  .danger-zone {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .diff-gutter {
+    width: 2.2rem;
   }
 }
 

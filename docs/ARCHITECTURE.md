@@ -68,6 +68,9 @@ Apple × Nothing, and the rules are what keep it coherent — read `src/styles/i
 - **Hairlines over shadows.** Structure comes from 1px borders; shadow is reserved for things that float.
 - Dark mode is a token swap under `prefers-color-scheme`. The dot grid needs its own opacity there — the same dots read much stronger on a dark field.
 - `prefers-reduced-motion` disables all of it.
+- **The diff is the one exception**: `--add` / `--del` are a second and third colour, because added versus removed is meaning, not decoration. Both are also marked with a gutter glyph and a left rule, so colour is never the only signal. Used nowhere outside `DiffView`.
+- Never make a `<td>` a flex container — it drops the cell's table role and the browser's fix-up mis-draws the border. Right-align and space the children instead.
+- A `title` attribute on a button becomes its **accessible name**, overriding the visible label. Use `aria-describedby` with visible helper text instead.
 
 ## Frontend
 
@@ -180,5 +183,5 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 ## Roadmap position
 
 Done: the whole backend except notifications — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs.
-Frontend: Vite scaffold, auth and the document list with search, status filter, pagination, upload and download.
-Remaining: notifications (11), the rest of the frontend (versions, comparison view, approvals, admin), testing and docs (14–15).
+Frontend: auth, the document list, and the document detail page (version history, comparison view, new version, restore, archive).
+Remaining: notifications (11), the approvals and admin UI, testing and docs (14–15).

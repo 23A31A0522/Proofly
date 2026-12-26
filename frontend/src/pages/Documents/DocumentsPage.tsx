@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../services/apiClient'
@@ -131,7 +132,9 @@ export function DocumentsPage() {
             {page?.content.map((document) => (
               <tr key={document.id}>
                 <td>
-                  <span className="doc-title">{document.title}</span>
+                  <Link to={`/documents/${document.id}`} className="doc-title">
+                    {document.title}
+                  </Link>
                   {document.description && (
                     <span className="doc-desc">{document.description}</span>
                   )}
