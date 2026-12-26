@@ -148,9 +148,14 @@ broken link rather than a guard.
 Then show the half that actually matters. With the employee's token, call the
 API directly:
 
-```bash
-curl -i http://localhost:8080/api/users -H "Authorization: Bearer <employee-token>"
+```powershell
+curl.exe -i http://localhost:8080/api/users -H "Authorization: Bearer <employee-token>"
 ```
+
+Type `curl.exe`, with the extension. In PowerShell plain `curl` is an alias
+for `Invoke-WebRequest`, which takes different arguments and raises a
+terminating error on a 403 instead of printing it — turning the point you are
+making into a red stack trace.
 
 ```
 HTTP/1.1 403 Forbidden

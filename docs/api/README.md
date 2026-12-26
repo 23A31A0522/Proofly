@@ -259,9 +259,8 @@ submissions and decisions.
 URL is correctly `401` rather than `405`. To check the application is actually
 serving, post an empty body and look for a validation error:
 
-```bash
-curl -s -X POST http://localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' -d '{}'
+```powershell
+curl.exe -s -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d "{}"
 ```
 
 A `400` naming the blank fields means the endpoint, the body parsing and the
@@ -269,18 +268,23 @@ validation handler are all working.
 
 ## Trying it from the command line
 
-```bash
-TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"..."}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["accessToken"])')
+Signing in. `Invoke-RestMethod` parses the JSON response itself, so no
+external tool is needed to pull the token out:
 
-curl -s http://localhost:8080/api/users/me -H "Authorization: Bearer $TOKEN"
+```powershell
+$body = '{"email":"you@example.com","password":"..."}'; $token = (Invoke-RestMethod -Uri http://localhost:8080/api/auth/login -Method Post -ContentType "application/json" -Body $body).accessToken
+```
+
+```powershell
+curl.exe -s http://localhost:8080/api/users/me -H "Authorization: Bearer $token"
 ```
 
 Uploading:
 
-```bash
-curl -s -X POST http://localhost:8080/api/documents \
-  -H "Authorization: Bearer $TOKEN" \
-  -F 'file=@notes.txt' -F 'title=Notes' -F 'description=First draft'
+```powershell
+curl.exe -s -X POST http://localhost:8080/api/documents -H "Authorization: Bearer $token" -F "file=@notes.txt" -F "title=Notes" -F "description=First draft"
 ```
+
+Throughout, `curl.exe` is deliberate: plain `curl` in PowerShell is an alias
+for `Invoke-WebRequest`, which does not understand `-H`, `-F` or `-d` and
+treats any 4xx as a terminating error.
