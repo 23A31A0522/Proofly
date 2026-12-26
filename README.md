@@ -34,6 +34,14 @@ just the document.
 
 ![The reviewer's approval queue](docs/screenshots/approvals.jpg)
 
+### Audit trail
+
+Append-only. Entries are never edited or deleted, and the actor's email *and
+role* are snapshotted as they were at the time — so a later rename or
+demotion cannot rewrite history. Failed sign-ins are recorded too.
+
+![The audit trail](docs/screenshots/audit.jpg)
+
 ### User administration
 
 Roles and access, admin only. An admin cannot demote or deactivate themselves,
