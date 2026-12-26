@@ -7,6 +7,19 @@ Proofly — document version control and approval system. Spring Boot 4 REST API
 
 ## Commands
 
+### Frontend (`frontend/`)
+
+```bash
+npm install
+npm run dev      # Vite on 5173, proxying /api to the backend on 8080
+npm run build    # tsc -b && vite build -- the typecheck is part of the build
+npm run lint     # oxlint
+```
+
+The backend must be running for anything beyond the login screen to work.
+
+### Backend
+
 All backend commands run from `backend/`.
 
 ```bash
@@ -42,6 +55,19 @@ Boot 4 modularized auto-configuration. A library on the classpath is **not** eno
 
 Before assuming an API exists, check the actual jar:
 `unzip -l ~/.m2/repository/.../<artifact>.jar | grep ClassName`
+
+## Frontend
+
+React 19 + Vite 8 + TypeScript, in the folder layout the original skeleton defined (`services/`, `context/`, `routes/`, `pages/<Name>/`). Only one runtime dependency beyond React: `react-router-dom`. Requests use `fetch` through `services/apiClient.ts` rather than a HTTP library.
+
+- **The dev server proxies `/api` to `localhost:8080`**, so the browser sees one origin. This is why the backend needs no CORS configuration locally. A deployment must either serve both behind one host or add an explicit CORS policy.
+- **Downloads cannot be plain links.** The endpoint needs the `Authorization` header and a browser navigation sends none, so `documentService.download` fetches the bytes with the header, makes an object URL and clicks a synthetic anchor, reading the filename from `Content-Disposition`.
+- **The token lives in `localStorage`** — it survives reload but is readable by any script on the page. The fix that actually closes that is an httpOnly cookie, which needs CSRF handling server-side.
+- **A stored token is not a session.** On boot the app calls `/api/users/me` and stays in a loading state until it answers; anything else bounces a signed-in user to the login page on refresh.
+- **Any 401 from any request logs the user out**, via the `onUnauthorized` listener. Login is exempt (`skipAuthRedirect`), since a wrong password is a 401 but not an expired session.
+- **After login the app fetches `/me` rather than trusting the login response for the role.** The UI must never be the source of truth for authorization.
+- `ProtectedRoute` hides UI; it secures nothing. Every rule is enforced server-side as well.
+- `tsconfig.app.json` sets `erasableSyntaxOnly`, which **forbids constructor parameter properties** — declare and assign fields explicitly. `verbatimModuleSyntax` requires `import type` for type-only imports.
 
 ## Architecture
 
@@ -141,4 +167,5 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 ## Roadmap position
 
 Done: the whole backend except notifications — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs.
-Remaining: notifications (11), React frontend (12–13), testing and docs (14–15).
+Frontend: Vite scaffold, auth and the document list with search, status filter, pagination, upload and download.
+Remaining: notifications (11), the rest of the frontend (versions, comparison view, approvals, admin), testing and docs (14–15).

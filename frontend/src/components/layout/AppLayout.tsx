@@ -1,0 +1,41 @@
+import { NavLink, Outlet } from 'react-router-dom'
+
+import { useAuth } from '../../hooks/useAuth'
+
+export function AppLayout() {
+  const { user, logout } = useAuth()
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="brand">
+          Proofly
+          <span className="brand-sub">Document control</span>
+        </div>
+
+        <nav className="app-nav">
+          <NavLink to="/documents">Documents</NavLink>
+          {/* Review queues are for reviewers; the server enforces this too. */}
+          {(user?.role === 'MANAGER' || user?.role === 'ADMIN') && (
+            <NavLink to="/approvals">Approvals</NavLink>
+          )}
+          {user?.role === 'ADMIN' && <NavLink to="/users">Users</NavLink>}
+        </nav>
+
+        <div className="app-user">
+          <span className="user-name">{user?.fullName}</span>
+          <span className={`role-badge role-${user?.role.toLowerCase()}`}>
+            {user?.role}
+          </span>
+          <button type="button" className="link-button" onClick={logout}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <main className="app-main">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
