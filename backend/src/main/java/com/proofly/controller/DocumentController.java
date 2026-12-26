@@ -1,11 +1,13 @@
 package com.proofly.controller;
 
+import com.proofly.dto.request.UpdateDocumentRequest;
 import com.proofly.dto.response.DocumentResponse;
 import com.proofly.dto.response.DocumentVersionResponse;
 import com.proofly.entity.DocumentStatus;
 import com.proofly.entity.User;
 import com.proofly.service.DocumentService;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
@@ -13,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -77,6 +80,50 @@ public class DocumentController {
             @PathVariable Long id,
             @AuthenticationPrincipal User user) {
         return documentService.listVersions(id, user);
+    }
+
+    /** Adds a new version to an existing document. Owner (or admin) only. */
+    @PostMapping(value = "/{id}/versions",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentVersionResponse addVersion(
+            @PathVariable Long id,
+            @RequestParam(required = false) @Size(max = 1000) String changeNote,
+            @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal User user) {
+
+        return documentService.addVersion(id, user, changeNote, file);
+    }
+
+    /**
+     * Restores an older version by appending it as a new one.
+     * Nothing is deleted: the history keeps growing forwards.
+     */
+    @PostMapping("/{id}/versions/{versionNumber}/restore")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentVersionResponse restoreVersion(
+            @PathVariable Long id,
+            @PathVariable int versionNumber,
+            @RequestParam(required = false) @Size(max = 1000) String changeNote,
+            @AuthenticationPrincipal User user) {
+
+        return documentService.restoreVersion(id, versionNumber, user, changeNote);
+    }
+
+    @PutMapping("/{id}")
+    public DocumentResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateDocumentRequest request,
+            @AuthenticationPrincipal User user) {
+
+        return documentService.update(id, user, request.title(), request.description());
+    }
+
+    /** Archive rather than delete, so history and files survive. */
+    @PatchMapping("/{id}/archive")
+    public DocumentResponse archive(@PathVariable Long id,
+                                    @AuthenticationPrincipal User user) {
+        return documentService.archive(id, user);
     }
 
     /**
