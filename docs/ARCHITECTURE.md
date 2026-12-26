@@ -192,6 +192,7 @@ aware of each other:
 `AuditService` is the only writer; `AuditLogController` is read-only and ADMIN-only. There is no update or delete path anywhere, and `audit_logs` has **no foreign keys** so the trail outlives the rows it describes.
 
 - The actor's email and role are **snapshotted** at the time of the event. A later rename or demotion must not rewrite history.
+- That snapshot has to be filled in on **both** write paths. `recordIndependently` originally hardcoded the role to `null`, so every sign-in and every download recorded who but not what they were — the one event where the role matters most for spotting misuse. Pass `user.getRole()` at every call site. A null role is correct only when there is genuinely no account behind the event: a sign-in attempt for an address that does not exist.
 - `record(...)` joins the caller's transaction, so a rolled-back action takes its audit row with it rather than claiming something happened that did not.
 - `recordIndependently(...)` uses `REQUIRES_NEW` for events that must survive a failed request — a failed login (the request ends 401) and downloads (the read runs `readOnly`, which cannot write).
 - `AuditAction` values are stored as strings. Add new constants; never rename or remove old ones, or existing history is orphaned.
@@ -240,8 +241,8 @@ Integration tests run the real filter chain: they seed users via `UserRepository
 Done: the whole backend — auth, RBAC, user management, document upload/download/list, version history, restore, comparison, approval workflow, audit logs, notifications.
 Frontend: auth, the document list, the document detail page (version history, comparison view, new version, restore, archive), approvals (submit for review, the reviewer queue, approve/reject) and the notification bell.
 Admin: the users screen (create, edit, role, activate/deactivate, password reset) and the audit log viewer with action, entity and date filters.
-Documentation: README, setup guide, deployment guide, API reference, `.env.example`.
-Remaining: a final testing and bug-fixing pass (14).
+Documentation: README, setup guide, deployment guide, API reference, screenshots.
+All fifteen phases are complete.
 
 The whole approval cycle has been exercised in a browser: submit, reject with
 comments, revise, resubmit, approve.

@@ -155,7 +155,7 @@ public class DocumentService {
 
         // This method runs read-only, so the record needs its own transaction.
         auditService.recordIndependently(AuditAction.DOCUMENT_DOWNLOADED,
-                user.getId(), user.getEmail(), "Document", documentId,
+                user.getId(), user.getEmail(), user.getRole(), "Document", documentId,
                 "Version " + wanted + " (" + version.getOriginalFilename() + ")");
 
         return new DownloadPayload(

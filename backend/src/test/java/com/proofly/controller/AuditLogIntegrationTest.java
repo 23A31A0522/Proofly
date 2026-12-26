@@ -9,11 +9,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
+
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -262,5 +265,85 @@ class AuditLogIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/audit-logs?action=USER_DEACTIVATED")
                         .header("Authorization", bearer(secondAdminToken)))
                 .andExpect(jsonPath("$.content[0].actorEmail").value("admin@proofly.test"));
+    }
+
+    // ---------------- the actor snapshot ----------------
+
+    /*
+     * The trail's whole promise is that it records who someone was at the time.
+     * recordIndependently -- the path used by sign-ins and downloads, because
+     * both need a record that survives their own transaction -- was passing the
+     * actor's id and email but hardcoding the role to null. So the one event
+     * where the role matters most for spotting misuse, "an ADMIN signed in",
+     * did not record it.
+     */
+
+    @Test
+    @DisplayName("a successful sign-in records the role the actor held")
+    void successfulLoginRecordsActorRole() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@proofly.test\",\"password\":\"TestPass123\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/audit-logs")
+                        .param("action", "LOGIN_SUCCEEDED")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].actorEmail").value("admin@proofly.test"))
+                .andExpect(jsonPath("$.content[0].actorRole").value("ADMIN"));
+    }
+
+    @Test
+    @DisplayName("a download records the role the actor held")
+    void downloadRecordsActorRole() throws Exception {
+        MvcResult created = mockMvc.perform(multipart("/api/documents")
+                        .file(new MockMultipartFile("file", "note.txt", "text/plain",
+                                "hello".getBytes(StandardCharsets.UTF_8)))
+                        .param("title", "Note")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long id = Long.parseLong(created.getResponse().getContentAsString()
+                .replaceAll(".*?\"id\":(\\d+).*", "$1"));
+
+        mockMvc.perform(get("/api/documents/" + id + "/download")
+                        .header("Authorization", bearer(employeeToken)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/audit-logs")
+                        .param("action", "DOCUMENT_DOWNLOADED")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(jsonPath("$.content[0].actorRole").value("EMPLOYEE"));
+    }
+
+    @Test
+    @DisplayName("a failed sign-in records the role when the account is known")
+    void failedLoginRecordsRoleWhenAccountExists() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"employee@proofly.test\",\"password\":\"WrongPass999\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/audit-logs")
+                        .param("action", "LOGIN_FAILED")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(jsonPath("$.content[0].actorEmail").value("employee@proofly.test"))
+                .andExpect(jsonPath("$.content[0].actorRole").value("EMPLOYEE"));
+    }
+
+    @Test
+    @DisplayName("a failed sign-in for an unknown address records no role")
+    void failedLoginForUnknownAddressHasNoRole() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"nobody@proofly.test\",\"password\":\"TestPass123\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/audit-logs")
+                        .param("action", "LOGIN_FAILED")
+                        .header("Authorization", bearer(adminToken)))
+                .andExpect(jsonPath("$.content[0].actorEmail").value("nobody@proofly.test"))
+                .andExpect(jsonPath("$.content[0].actorRole").doesNotExist());
     }
 }

@@ -71,27 +71,29 @@ public class AuthService {
 
         if (user == null) {
             auditService.recordIndependently(AuditAction.LOGIN_FAILED, null,
-                    request.email(), "User", null, "No account with that email");
+                    request.email(), null, "User", null, "No account with that email");
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             auditService.recordIndependently(AuditAction.LOGIN_FAILED, user.getId(),
-                    user.getEmail(), "User", user.getId(), "Incorrect password");
+                    user.getEmail(), user.getRole(), "User", user.getId(),
+                    "Incorrect password");
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
         if (!user.isActive()) {
             auditService.recordIndependently(AuditAction.LOGIN_FAILED, user.getId(),
-                    user.getEmail(), "User", user.getId(), "Account is deactivated");
+                    user.getEmail(), user.getRole(), "User", user.getId(),
+                    "Account is deactivated");
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
         auditService.recordIndependently(AuditAction.LOGIN_SUCCEEDED, user.getId(),
-                user.getEmail(), "User", user.getId(), null);
+                user.getEmail(), user.getRole(), "User", user.getId(), null);
 
         String token = jwtService.generateToken(user);
 

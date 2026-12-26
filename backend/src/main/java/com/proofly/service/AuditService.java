@@ -2,6 +2,7 @@ package com.proofly.service;
 
 import com.proofly.dto.response.AuditLogResponse;
 import com.proofly.entity.AuditAction;
+import com.proofly.entity.Role;
 import com.proofly.entity.AuditLog;
 import com.proofly.entity.User;
 import com.proofly.repository.AuditLogRepository;
@@ -54,10 +55,15 @@ public class AuditService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordIndependently(AuditAction action, Long actorId, String actorEmail,
-                                    String entityType, Long entityId, String details) {
+                                    Role actorRole, String entityType, Long entityId,
+                                    String details) {
 
+        // actorRole is null only when there is genuinely no account behind the
+        // event -- a sign-in attempt for an address that does not exist. Any
+        // other null here would be the trail quietly losing half of the actor
+        // snapshot it exists to keep.
         auditLogRepository.save(new AuditLog(
-                actorId, actorEmail, null, action, entityType, entityId,
+                actorId, actorEmail, actorRole, action, entityType, entityId,
                 truncate(details), currentIpAddress()));
     }
 
