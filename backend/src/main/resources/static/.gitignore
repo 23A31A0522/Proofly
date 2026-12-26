@@ -1,0 +1,5 @@
+# The built frontend is copied in here at image-build time (see the
+# Dockerfile). It is generated output, so it is not committed -- but the
+# directory itself must exist for the jar to have a static root.
+*
+!.gitignore

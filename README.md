@@ -476,4 +476,5 @@ convincing than one that knows where it stands.
 | **[docs/DEMO.md](docs/DEMO.md)** | Demo script and the questions to expect about the design |
 | **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** | What must change before this faces the internet |
 | **[docs/api/README.md](docs/api/README.md)** | Endpoint reference |
+| **[docs/HOSTING.md](docs/HOSTING.md)** | Deploying to a free host, and what that costs you |
 | **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Architectural notes and the traps already hit |

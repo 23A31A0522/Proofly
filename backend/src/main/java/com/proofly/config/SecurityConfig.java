@@ -63,6 +63,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/register",
                                 "/api/auth/login").permitAll()
+                        // The frontend itself, when it is served from this jar
+                        // rather than by Vite. Without this, anyRequest()
+                        // below would demand a token for index.html -- and the
+                        // page that asks the user to sign in could never load.
+                        // Only GET, and nothing under /api, so no endpoint is
+                        // opened by it.
+                        .requestMatchers(HttpMethod.GET,
+                                "/", "/index.html", "/favicon.ico", "/vite.svg",
+                                "/assets/**",
+                                "/login", "/documents", "/documents/*",
+                                "/approvals", "/users", "/audit").permitAll()
                         // Boot forwards every unhandled error (404, 500, ...) to
                         // /error on a separate ERROR dispatch. OncePerRequestFilter
                         // skips that dispatch by default, so the SecurityContext is
