@@ -242,7 +242,7 @@ transaction hook that deletes the file if the transaction does not commit.
 
 ### "How did you test it?"
 
-123 tests across 12 classes. The integration tests run the **real security
+135 tests across 13 classes. The integration tests run the **real security
 filter chain** — real tokens, real filters, real `@PreAuthorize` — and assert
 on status codes, so a rule that stops being enforced fails a test instead of
 quietly passing. Both branches of every access rule are covered: the role that

@@ -334,7 +334,7 @@ backend/          Spring Boot API
     security/       JWT filter, entry point, access denied handler
     exception/      global handlers
   src/main/resources/db/migration/   Flyway migrations
-  src/test/java/                     123 tests
+  src/test/java/                     135 tests
 
 frontend/         React + Vite SPA
   src/
