@@ -141,9 +141,11 @@ export function DocumentsPage() {
                     {document.status.replace('_', ' ')}
                   </span>
                 </td>
-                <td>v{document.currentVersionNo}</td>
+                <td className="version-cell">v{document.currentVersionNo}</td>
                 <td>{document.ownerName}</td>
-                <td>{formatDate(document.updatedAt ?? document.createdAt)}</td>
+                <td className="date-cell">
+                  {formatDate(document.updatedAt ?? document.createdAt)}
+                </td>
                 <td>
                   <button
                     type="button"
@@ -195,8 +197,10 @@ export function DocumentsPage() {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  // Compact by design: the table is scanned, not read.
+  return new Date(value).toLocaleDateString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   })
 }

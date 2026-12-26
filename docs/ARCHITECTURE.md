@@ -56,6 +56,19 @@ Boot 4 modularized auto-configuration. A library on the classpath is **not** eno
 Before assuming an API exists, check the actual jar:
 `unzip -l ~/.m2/repository/.../<artifact>.jar | grep ClassName`
 
+## Design language
+
+Apple × Nothing, and the rules are what keep it coherent — read `src/styles/index.css`, which is the single source of styling (no CSS framework, no component library).
+
+- **Monochrome.** The palette is a grey ramp. Colour carries meaning, never decoration.
+- **One accent** (`--accent`, red). It marks what is *live* — the active nav dot, pending-approval status — and nothing else. Resist spending it elsewhere.
+- **Status is a dot, not a wash.** Badges are outlined with a coloured dot, so a dense table stays calm.
+- **Dot-matrix micro-labels.** Column heads, field labels and metadata are monospaced, uppercase and widely tracked. Body copy never is.
+- **One easing curve** (`--ease`) and three durations (`--fast`/`--base`/`--slow`). Nothing overshoots or bounces, and nothing travels more than a few pixels.
+- **Hairlines over shadows.** Structure comes from 1px borders; shadow is reserved for things that float.
+- Dark mode is a token swap under `prefers-color-scheme`. The dot grid needs its own opacity there — the same dots read much stronger on a dark field.
+- `prefers-reduced-motion` disables all of it.
+
 ## Frontend
 
 React 19 + Vite 8 + TypeScript, in the folder layout the original skeleton defined (`services/`, `context/`, `routes/`, `pages/<Name>/`). Only one runtime dependency beyond React: `react-router-dom`. Requests use `fetch` through `services/apiClient.ts` rather than a HTTP library.

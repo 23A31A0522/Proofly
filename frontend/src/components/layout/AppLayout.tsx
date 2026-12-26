@@ -9,8 +9,11 @@ export function AppLayout() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand">
-          Proofly
-          <span className="brand-sub">Document control</span>
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-text">
+            <span className="brand-name">Proofly</span>
+            <span className="brand-sub">Document control</span>
+          </span>
         </div>
 
         <nav className="app-nav">

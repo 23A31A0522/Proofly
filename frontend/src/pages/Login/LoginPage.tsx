@@ -52,6 +52,7 @@ export function LoginPage() {
   return (
     <div className="auth-screen">
       <form className="auth-card" onSubmit={handleSubmit}>
+        <span className="auth-mark" aria-hidden="true" />
         <h1>Proofly</h1>
         <p className="auth-subtitle">Sign in to continue</p>
 

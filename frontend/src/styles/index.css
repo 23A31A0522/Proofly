@@ -1,172 +1,576 @@
-/* Design tokens. One place to change the look. */
+/*
+ * Proofly — visual language
+ *
+ * Two references, deliberately blended:
+ *
+ *   Apple    — generous whitespace, hairline rules, translucency with blur,
+ *              motion that eases out and never bounces, system typography.
+ *   Nothing  — strict monochrome, dot-matrix micro-labels, a single accent
+ *              used sparingly, structure left visible rather than decorated.
+ *
+ * The rules that keep it coherent:
+ *   - Colour carries meaning, never decoration. Almost everything is grey.
+ *   - One accent. It marks what is live, not what is pretty.
+ *   - Every transition uses the same curve and one of three durations.
+ *   - Nothing moves more than a few pixels.
+ */
+
 :root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --border: #e2e5ea;
-  --text: #16191d;
-  --text-muted: #646b76;
-  --accent: #2f5bea;
-  --accent-text: #ffffff;
-  --danger-bg: #fdecec;
-  --danger-border: #f3bcbc;
-  --danger-text: #9b1c1c;
-  --radius: 8px;
-  --shadow: 0 1px 2px rgba(16, 19, 24, 0.06), 0 4px 12px rgba(16, 19, 24, 0.04);
+  /* Greyscale ramp. The UI is built almost entirely from these. */
+  --ink-000: #ffffff;
+  --ink-050: #fafafa;
+  --ink-100: #f4f4f5;
+  --ink-200: #e8e8ea;
+  --ink-300: #d4d4d8;
+  --ink-400: #a1a1aa;
+  --ink-500: #71717a;
+  --ink-600: #52525b;
+  --ink-800: #27272a;
+  --ink-900: #18181b;
+  --ink-950: #0a0a0b;
+
+  --bg: var(--ink-050);
+  --surface: var(--ink-000);
+  --surface-raised: var(--ink-000);
+  --border: var(--ink-200);
+  --border-strong: var(--ink-300);
+  --text: var(--ink-950);
+  --text-muted: var(--ink-500);
+  --text-faint: var(--ink-400);
+
+  /* The one accent. Used for live state and nothing else. */
+  --accent: #d6232c;
+  --accent-soft: rgba(214, 35, 44, 0.1);
+
+  --solid: var(--ink-950);
+  --solid-text: var(--ink-000);
+
+  --danger: #b4232a;
+  --danger-bg: rgba(214, 35, 44, 0.07);
+  --danger-border: rgba(214, 35, 44, 0.22);
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+
+  /* Barely-there depth. Structure comes from hairlines, not shadow. */
+  --shadow-sm: 0 1px 2px rgba(10, 10, 11, 0.04);
+  --shadow: 0 4px 16px rgba(10, 10, 11, 0.07), 0 1px 2px rgba(10, 10, 11, 0.04);
+  --shadow-lg: 0 24px 60px rgba(10, 10, 11, 0.16);
+
+  /* One curve everywhere: a firm ease-out. Nothing overshoots. */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --fast: 140ms;
+  --base: 240ms;
+  --slow: 420ms;
+
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    sans-serif;
+  --mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
 }
 
-* { box-sizing: border-box; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #09090a;
+    --surface: #0f0f11;
+    --surface-raised: #151518;
+    --border: #232327;
+    --border-strong: #2e2e34;
+    --text: #fafafa;
+    --text-muted: #8b8b94;
+    --text-faint: #5f5f68;
 
-html, body, #root { height: 100%; }
+    --accent: #ff4d55;
+    --accent-soft: rgba(255, 77, 85, 0.13);
+
+    --solid: #fafafa;
+    --solid-text: #09090a;
+
+    --danger: #ff6b72;
+    --danger-bg: rgba(255, 77, 85, 0.1);
+    --danger-border: rgba(255, 77, 85, 0.24);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-h1 { font-size: 1.5rem; margin: 0; }
-h2 { font-size: 1.15rem; margin: 0 0 1rem; }
+/* The dot grid. Nothing's structural motif, kept almost subliminal. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--border-strong) 0.5px, transparent 0.5px);
+  background-size: 22px 22px;
+  opacity: 0.4;
+}
 
-/* ---------- shell ---------- */
+@media (prefers-color-scheme: dark) {
+  /* The same dots carry far more contrast against a dark field. */
+  body::before {
+    opacity: 0.55;
+    background-image: radial-gradient(#1c1c20 0.5px, transparent 0.5px);
+  }
+}
 
-.app-shell { display: flex; flex-direction: column; min-height: 100%; }
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.25rem;
+}
+
+/*
+ * The dot-matrix micro-label: small, uppercase, widely tracked, monospaced.
+ * Used for anything that names rather than speaks — column heads, field
+ * labels, metadata.
+ */
+.micro,
+label,
+.data-table th {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------- shell ------ */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
+  height: 58px;
   padding: 0 1.5rem;
-  height: 60px;
-  background: var(--surface);
   border-bottom: 1px solid var(--border);
+  /* Apple's translucency: the content scrolls under, blurred. */
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
-.brand { font-weight: 650; display: flex; flex-direction: column; line-height: 1.1; }
-.brand-sub { font-size: 0.7rem; font-weight: 400; color: var(--text-muted); }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
 
-.app-nav { display: flex; gap: 0.25rem; margin-right: auto; }
+/* A 3×3 dot matrix, drawn in CSS. */
+.brand-mark {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  background-image: radial-gradient(currentColor 1.6px, transparent 1.7px);
+  background-size: 6px 6px;
+  background-position: 1px 1px;
+  color: var(--text);
+  transition: color var(--base) var(--ease), transform var(--slow) var(--ease);
+}
+
+.brand:hover .brand-mark {
+  color: var(--accent);
+  transform: rotate(45deg);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.brand-name {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 0.5625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-faint);
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.15rem;
+  margin-right: auto;
+}
 
 .app-nav a {
-  padding: 0.45rem 0.8rem;
-  border-radius: var(--radius);
+  position: relative;
+  white-space: nowrap;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
+  transition: color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.app-nav a:hover {
+  color: var(--text);
+  background: var(--ink-100);
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-nav a:hover {
+    background: var(--surface-raised);
+  }
+}
+
+.app-nav a.active {
+  color: var(--text);
+}
+
+/* The live marker: one accent dot, the only colour in the chrome. */
+.app-nav a.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+  animation: dot-in var(--base) var(--ease);
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.4);
+  }
+}
+
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  white-space: nowrap;
+}
+
+.user-name {
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
-.app-nav a:hover { background: var(--bg); color: var(--text); }
-.app-nav a.active { background: var(--bg); color: var(--accent); }
+.app-main {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2.25rem 1.5rem 4rem;
+  animation: page-in var(--slow) var(--ease);
+}
 
-.app-user { display: flex; align-items: center; gap: 0.75rem; }
-.user-name { font-weight: 500; }
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 
-.app-main { padding: 1.75rem; max-width: 1100px; width: 100%; margin: 0 auto; }
+/* ---------------------------------------------------------- login ------ */
 
-/* ---------- login ---------- */
-
-.auth-screen { display: grid; place-items: center; min-height: 100%; padding: 1.5rem; }
+.auth-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 1.5rem;
+}
 
 .auth-card {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 360px;
-  padding: 2rem;
+  max-width: 350px;
+  padding: 2.5rem 2rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
+  animation: card-in var(--slow) var(--ease);
 }
 
-.auth-card h1 { text-align: center; }
-.auth-subtitle { text-align: center; color: var(--text-muted); margin: 0.35rem 0 1.5rem; }
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
 
-/* ---------- forms ---------- */
+.auth-mark {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 1.25rem;
+  background-image: radial-gradient(currentColor 2.4px, transparent 2.5px);
+  background-size: 9px 9px;
+  background-position: 1.5px 1.5px;
+  color: var(--text);
+}
 
-label { font-size: 0.85rem; font-weight: 500; margin-bottom: 0.35rem; }
-label:not(:first-of-type) { margin-top: 1rem; }
+.auth-card h1 {
+  text-align: center;
+  font-size: 1.3125rem;
+}
 
-input, select, textarea {
-  padding: 0.55rem 0.7rem;
+.auth-subtitle {
+  margin: 0.4rem 0 1.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------- forms ------ */
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+label:not(:first-of-type) {
+  margin-top: 1.1rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
   font: inherit;
-  color: inherit;
-  background: var(--surface);
+  font-size: 0.9375rem;
+  color: var(--text);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 
-input:focus, select:focus, textarea:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-  border-color: var(--accent);
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-faint);
 }
 
-textarea { resize: vertical; }
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--border-strong);
+}
 
-.field-hint { font-size: 0.8rem; color: var(--text-muted); margin: 0.4rem 0 0; }
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 9%, transparent);
+}
 
-.primary-button {
-  padding: 0.6rem 1.1rem;
-  font: inherit;
-  font-weight: 550;
-  color: var(--accent-text);
-  background: var(--accent);
-  border: none;
-  border-radius: var(--radius);
+textarea {
+  resize: vertical;
+}
+
+/* The native file control is the one piece of browser chrome that shows
+   through the design, so it is restyled to match the buttons. */
+input[type='file'] {
+  padding: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-.primary-button:hover:not(:disabled) { filter: brightness(1.08); }
-.primary-button:disabled { opacity: 0.55; cursor: not-allowed; }
-.auth-card .primary-button { margin-top: 1.5rem; }
+input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+input[type='file']::file-selector-button:hover {
+  background: var(--ink-100);
+  border-color: var(--text-faint);
+}
+
+@media (prefers-color-scheme: dark) {
+  input[type='file']::file-selector-button:hover {
+    background: var(--surface-raised);
+  }
+}
+
+.field-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-faint);
+}
+
+/* Buttons. Solid ink, not colour — the accent is reserved. */
+.primary-button {
+  padding: 0.55rem 1.1rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--solid-text);
+  background: var(--solid);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.primary-button:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+/* A press you feel rather than notice. */
+.primary-button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.primary-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.auth-card .primary-button {
+  margin-top: 1.75rem;
+  padding: 0.65rem 1.1rem;
+}
 
 .link-button {
-  padding: 0.3rem 0.1rem;
+  padding: 0.2rem 0;
   font: inherit;
-  color: var(--accent);
+  font-size: 0.875rem;
+  color: var(--text-muted);
   background: none;
   border: none;
   cursor: pointer;
+  transition: color var(--fast) var(--ease);
 }
 
-.link-button:hover { text-decoration: underline; }
+.link-button:hover {
+  color: var(--text);
+}
 
-/* ---------- page furniture ---------- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------- page furniture ------ */
 
 .page-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
 }
 
-.page-sub { color: var(--text-muted); margin: 0.3rem 0 0; }
-
-.filters { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
-.filters input[type='search'] { flex: 1; }
-
-.centered-note, .empty-note {
-  padding: 3rem 1rem;
-  text-align: center;
+.page-sub {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
+.filters {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.filters input[type='search'] {
+  flex: 1;
+}
+
+.filters select {
+  width: auto;
+  min-width: 150px;
+}
+
+.centered-note,
+.empty-note {
+  padding: 4.5rem 1rem;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--text-faint);
+  animation: page-in var(--base) var(--ease);
+}
+
 .alert {
+  margin: 0 0 1.25rem;
   padding: 0.7rem 0.9rem;
-  border-radius: var(--radius);
-  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm);
+  animation: page-in var(--base) var(--ease);
 }
 
 .alert-error {
-  color: var(--danger-text);
+  color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
 }
 
-/* ---------- table ---------- */
+/* ---------------------------------------------------------- table ------ */
 
 .data-table {
   width: 100%;
@@ -178,91 +582,259 @@ textarea { resize: vertical; }
 }
 
 .data-table th {
-  padding: 0.7rem 0.9rem;
+  padding: 0.7rem 1rem;
   text-align: left;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
-  background: var(--bg);
+  background: transparent;
   border-bottom: 1px solid var(--border);
 }
 
-.data-table td { padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--border); }
-.data-table tr:last-child td { border-bottom: none; }
+.data-table td {
+  padding: 0.85rem 1rem;
+  font-size: 0.9375rem;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--fast) var(--ease);
+}
 
-.doc-title { display: block; font-weight: 500; }
-.doc-desc { display: block; font-size: 0.85rem; color: var(--text-muted); }
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
 
-/* ---------- badges ---------- */
+.data-table tbody tr {
+  animation: row-in var(--base) var(--ease) backwards;
+}
 
-.status-badge, .role-badge {
-  display: inline-block;
-  padding: 0.18rem 0.55rem;
-  font-size: 0.75rem;
-  font-weight: 550;
-  border-radius: 999px;
+/* A short stagger, so the list arrives rather than appears. */
+.data-table tbody tr:nth-child(1) { animation-delay: 0ms; }
+.data-table tbody tr:nth-child(2) { animation-delay: 30ms; }
+.data-table tbody tr:nth-child(3) { animation-delay: 60ms; }
+.data-table tbody tr:nth-child(4) { animation-delay: 90ms; }
+.data-table tbody tr:nth-child(5) { animation-delay: 120ms; }
+.data-table tbody tr:nth-child(n + 6) { animation-delay: 150ms; }
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.data-table tbody tr:hover td {
+  background: var(--ink-050);
+}
+
+@media (prefers-color-scheme: dark) {
+  .data-table tbody tr:hover td {
+    background: var(--surface-raised);
+  }
+}
+
+.doc-title {
+  display: block;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.doc-desc {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.version-cell {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.date-cell {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-.status-draft { background: #eceef1; color: #4a5059; }
-.status-pending_approval { background: #fff4d6; color: #8a5a00; }
-.status-approved { background: #e3f6e9; color: #136c33; }
-.status-rejected { background: var(--danger-bg); color: var(--danger-text); }
-.status-archived { background: #ecebf5; color: #504a73; }
+/* --------------------------------------------------------- badges ------ */
 
-.role-admin { background: #ecebf5; color: #413a73; }
-.role-manager { background: #e0edfb; color: #1b4f85; }
-.role-employee { background: #eceef1; color: #4a5059; }
+.status-badge,
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+}
 
-/* ---------- pager ---------- */
+/* Status is carried by a dot, not by a wash of colour. */
+.status-badge::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-draft { color: var(--text-faint); }
+.status-pending_approval { color: var(--accent); border-color: var(--accent-soft); }
+.status-approved { color: var(--text); }
+.status-rejected { color: var(--danger); border-color: var(--danger-border); }
+.status-archived { color: var(--text-faint); opacity: 0.7; }
+
+.role-badge { color: var(--text-faint); }
+
+/* --------------------------------------------------------- pager ------- */
 
 .pager {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 1.25rem;
-  color: var(--text-muted);
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.pager span {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
 }
 
 .pager button {
-  padding: 0.4rem 0.8rem;
+  padding: 0.4rem 0.85rem;
   font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: border-color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-.pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+.pager button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
 
-/* ---------- modal ---------- */
+.pager button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pager button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------- modal ------- */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
+  z-index: 50;
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: rgba(16, 19, 24, 0.45);
+  background: color-mix(in srgb, var(--ink-950) 32%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade-in var(--base) var(--ease);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .modal {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 440px;
-  padding: 1.5rem;
+  max-width: 420px;
+  padding: 1.75rem;
   background: var(--surface);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: modal-in var(--base) var(--ease);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
 }
 
 .modal-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 1.5rem;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+
+/* ---------------------------------------------------- narrow ---------- */
+
+@media (max-width: 720px) {
+  .app-header {
+    gap: 1rem;
+    padding: 0 1rem;
+  }
+
+  /* The sub-label and full name are the first things to go: the mark and
+     the role badge still say who is signed in and as what. */
+  .brand-sub,
+  .user-name {
+    display: none;
+  }
+
+  .app-main {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters {
+    flex-direction: column;
+  }
+
+  .filters select {
+    width: 100%;
+  }
+
+  /* Owner and date are the least load-bearing columns on a small screen. */
+  .data-table th:nth-child(4),
+  .data-table td:nth-child(4),
+  .data-table th:nth-child(5),
+  .data-table td:nth-child(5) {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------- a11y ------ */
+
+/*
+ * Honour the system setting. Motion here is decoration; anyone who has asked
+ * for less of it gets the interface with none.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
