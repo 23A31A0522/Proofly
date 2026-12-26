@@ -25,9 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Version history, restore, edit and archive. */
-@SpringBootTest
-@AutoConfigureMockMvc
-class DocumentVersioningIntegrationTest {
+class DocumentVersioningIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
@@ -62,9 +60,6 @@ class DocumentVersioningIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        versionRepository.deleteAll();
-        documentRepository.deleteAll();
-        userRepository.deleteAll();
 
         ownerToken = jwtService.generateToken(
                 persist("Owner", "owner@proofly.test", Role.EMPLOYEE));

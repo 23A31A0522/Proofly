@@ -23,9 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * JwtAuthenticationFilter, @PreAuthorize, the entry point and the
  * access-denied handler all participate.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class UserControllerIntegrationTest {
+class UserControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
@@ -49,7 +47,6 @@ class UserControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAll();
         admin = persist("Admin User", "admin@proofly.test", Role.ADMIN);
         employee = persist("Employee User", "employee@proofly.test", Role.EMPLOYEE);
         adminToken = jwtService.generateToken(admin);

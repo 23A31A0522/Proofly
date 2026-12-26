@@ -25,9 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-class DocumentControllerIntegrationTest {
+class DocumentControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
@@ -52,9 +50,6 @@ class DocumentControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        versionRepository.deleteAll();
-        documentRepository.deleteAll();
-        userRepository.deleteAll();
 
         ownerToken = jwtService.generateToken(
                 persist("Owner", "owner@proofly.test", Role.EMPLOYEE));
